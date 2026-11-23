@@ -105,6 +105,15 @@ for (const m of ['cards', 'learn', 'test', 'match', 'sent', 'dict']) {
   }, [SEED.toString(), m]));
 }
 
+await check('«Учить»: если часть слов усвоена, можно выбрать все слова', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  go('set', { id: 's1' }); await sleep(50); launchMode('set', 's1', 'learn'); await sleep(300);
+  const bs = [...document.querySelectorAll('.sheet button, #sheet button, button')];
+  const all = bs.find(b => /\(8\)/.test(b.textContent)), only = bs.find(b => /\(7\)/.test(b.textContent));
+  assert(all && only, 'нет выбора «все / только неусвоенные»');
+  all.click(); await sleep(300);
+  assert(/\/8/.test(txt()), 'в занятии не все 8 слов: ' + txt().slice(0, 80));
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */
