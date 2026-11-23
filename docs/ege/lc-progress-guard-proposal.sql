@@ -1,0 +1,37 @@
+-- REVIEW ONLY. Production SQL has NOT been applied.
+-- Exact locally tested proposal; uncomment only after explicit approval.
+-- -- Prepared for vocabulary LC publication. Requires explicit approval before production.
+-- -- No student rows, permissions, RLS, limits, or WF merge logic are changed.
+-- CREATE FUNCTION public.noeon_keep_lc_on_profile_update()
+-- RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
+-- SET search_path = pg_catalog AS $$
+-- DECLARE
+--   old_lc jsonb := OLD.stats -> 'lc';
+--   new_lc jsonb := NEW.stats -> 'lc';
+--   old_v integer;
+--   new_v integer;
+-- BEGIN
+--   IF jsonb_typeof(old_lc) IS DISTINCT FROM 'object' THEN RETURN NEW; END IF;
+--   IF jsonb_typeof(NEW.stats) IS DISTINCT FROM 'object' THEN
+--     RAISE EXCEPTION 'stats must remain a JSON object when LC progress exists'
+--       USING ERRCODE = '23514';
+--   END IF;
+--   IF jsonb_typeof(new_lc) IS DISTINCT FROM 'object' THEN
+--     NEW.stats := jsonb_set(NEW.stats, '{lc}', old_lc, true);
+--     RETURN NEW;
+--   END IF;
+--   old_v := CASE WHEN old_lc ->> 'v' ~ '^[0-9]{1,6}$'
+--     THEN (old_lc ->> 'v')::integer ELSE 0 END;
+--   new_v := CASE WHEN new_lc ->> 'v' ~ '^[0-9]{1,6}$'
+--     THEN (new_lc ->> 'v')::integer ELSE 0 END;
+--   IF old_v >= 2 AND new_v < old_v THEN
+--     RAISE EXCEPTION 'LC client schema is older; update the application'
+--       USING ERRCODE = '23514';
+--   END IF;
+--   RETURN NEW;
+-- END;
+-- $$;
+-- REVOKE EXECUTE ON FUNCTION public.noeon_keep_lc_on_profile_update() FROM PUBLIC;
+-- CREATE TRIGGER noeon_keep_lc_on_profile_update
+-- BEFORE UPDATE OF stats ON public.profiles FOR EACH ROW
+-- EXECUTE FUNCTION public.noeon_keep_lc_on_profile_update();

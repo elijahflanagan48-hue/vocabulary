@@ -1,0 +1,6 @@
+research/
+raw/
+private/
+*.pdf
+**/__pycache__/
+.DS_Store

@@ -8,7 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 let pw;
-try { pw = await import('playwright'); } catch (e) { pw = await import('/opt/npm-tools/node_modules/playwright/index.mjs'); }
+for (const spec of [process.env.PLAYWRIGHT_MODULE || 'playwright', '/opt/npm-tools/node_modules/playwright/index.mjs', path.join(process.env.HOME || '', '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs')]) { try { pw = await import(spec); break; } catch (e) {} }
+if (!pw) throw Error('Install Playwright or set PLAYWRIGHT_MODULE.');
 const { chromium, devices } = pw;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,10 +19,11 @@ const srv = http.createServer((q, r) => {
   const p = path.join(ROOT, f);
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
-}).listen(0);
+}).listen(0, '127.0.0.1');
+await new Promise((resolve,reject)=>{srv.once('listening',resolve);srv.once('error',reject);});
 const PORT = srv.address().port;
 
-const exe = process.env.CHROME || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+const exe = process.env.CHROME || (fs.existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const results = []; let failed = 0;
 
@@ -300,6 +302,10 @@ await check('серия: разные тексты и реакции', async pg 
 }, SEED.toString()));
 
 await check('тест словарного запаса: адаптивный, честный и «угадывающий» получают близкий результат', async pg => pg.evaluate(async (seed) => {
+  // Reproducible learner/question sampling; all assertions below are unchanged.
+  const originalRandom=Math.random; let sampleSeed=12345;
+  Math.random=()=>{sampleSeed=(1664525*sampleSeed+1013904223)>>>0;return sampleSeed/4294967296;};
+  try {
   eval('(' + seed + ')()');
   assert(await vt3Load(), 'банк слов не загрузился');
   const run = async guess => {
@@ -328,6 +334,7 @@ await check('тест словарного запаса: адаптивный, �
   assert(txt().includes('Ваш словарный запас'), 'нет экрана результата');
   assert(Array.isArray(S.stats.vt.u3) && S.stats.vt.u3.length >= a.q, 'не запомнились заданные слова');
   return 'честный ' + a.n + ' (' + a.lo + '–' + a.hi + ', ' + a.q + ' вопр.), угадывающий ' + b.n;
+  } finally { Math.random=originalRandom; }
 }, SEED.toString()));
 
 await check('боссы: карточка на «Сегодня» и разбор', async pg => pg.evaluate(async (seed) => {

@@ -16,6 +16,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180-v3.png">
 <meta name="description" content="NOEON Words — личный словарь для изучения английских слов: карточки, тесты и интервальные повторения.">
 <script src="lib/supabase-2.45.4.js"></script>
+<script src="lib/lc-core.js?v=3"></script>
+<link rel="stylesheet" href="lib/lc.css?v=2">
 <script>(function(){try{var s=(JSON.parse(localStorage.getItem('vocab.v2')||'{}').settings)||{};var m=s.theme||'auto',dark;if(m==='dark')dark=true;else if(m==='light')dark=false;else{var h=new Date().getHours();dark=h<7||h>=19;}document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 <style>
 @font-face{font-family:Madefor;src:url(wixt-lat.woff2)format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -2417,7 +2419,7 @@ function permBlocked(e){const m=errText(e);return m.indexOf('row-level')>=0||m.i
 const dayNum=k=>{if(!k)return 0;const p=String(k).split('-');return (+p[0]||0)*10000+(+p[1]||0)*100+(+p[2]||0);};
 
 let SEEN=0,_seenT=0;
-function statsBlob(){const st=S.stats;return {day:st.day||'',ids:st.ids||[],streak:st.streak||0,best:st.best||0,met:!!st.met,goal:st.goal||10,upd:st.upd||0,rs:st.rs||null,rsChk:st.rsChk||'',seen:SEEN||0,conf:st.conf||{},wf:st.wf||{},act:st.act||{},asg:st.asg||{},vt:st.vt||{},boss:st.boss||{}};}
+function statsBlob(){const st=S.stats;return {day:st.day||'',ids:st.ids||[],streak:st.streak||0,best:st.best||0,met:!!st.met,goal:st.goal||10,upd:st.upd||0,rs:st.rs||null,rsChk:st.rsChk||'',seen:SEEN||0,conf:st.conf||{},wf:st.wf||{},lc:LCCore.clean(st.lc),act:st.act||{},asg:st.asg||{},vt:st.vt||{},boss:st.boss||{}};}
 /* a student's device tells the teacher it was opened: at most once every ~2 minutes while visible */
 function pingSeen(){
   try{
@@ -2499,6 +2501,7 @@ function mergeStats(r){
     Object.keys(r.boss).forEach(k=>{const a=r.boss[k],b=lb[k];if(a&&typeof a==='object'&&(!b||(+a.u||0)>(+b.u||0))){try{lb[k]=JSON.parse(JSON.stringify(a));ch=true;}catch(e){}}});
     bossCap(lb);
   }
+  if(r.lc&&typeof r.lc==='object'){const next=LCCore.merge(l.lc,r.lc);if(JSON.stringify(next)!==JSON.stringify(LCCore.clean(l.lc))){l.lc=next;ch=true;}}
   if((l.best||0)<(l.streak||0)){l.best=l.streak;ch=true;}
   if(ch)l.upd=Math.max(l.upd||0,r.upd||0,Date.now());   /* re-sync the merged truth */
   return ch;
@@ -8886,6 +8889,7 @@ function libDraw(){
     }
   }
   h+=sec(t('Practice'))+libCardHtml('pen',t('Word formation'),t('Texts for three levels · new every week'),'',"go('wf')");
+  h+=libCardHtml('quiz','Multiple choice (ЕГЭ)','30–36 · тексты, тренировка и связки','',"go('lc')");
   h+=sec(t('Ready-made sets'));
   h+=LIB_BUILTIN.map(x=>{
     const {sub,set}=libLocal(x);
@@ -9436,7 +9440,7 @@ VIEWS.tprog=function(app){
     return;
   }
   const bk=view.back==='tsets'?`go('tsets',{sid:'${sid}',sname:'${q1(s.display_name||view.sname||'Student')}'})`:"go('tan',{tab:'week'})";
-  app.innerHTML=anProgressHtml(anData(sid),bk,true);
+  app.innerHTML=anProgressHtml(anData(sid),bk,true)+`<button class="btn ghost" style="margin:12px 0" onclick="go('lc',{sid:'${q1(sid)}'})">Multiple choice (ЕГЭ)</button>`;
   const f=VIEWS.tprog._st||(VIEWS.tprog._st={});
   if(typeof sb!=='undefined'&&sb&&Date.now()-(f[sid]||0)>60000){f[sid]=Date.now();
     sb.from('profiles').select('stats').eq('id',sid).maybeSingle().then(({data})=>{
@@ -10605,16 +10609,16 @@ function viewLoad(){
     const o=JSON.parse(localStorage.getItem(VKEY)||'null');
     if(!o||!o.v||!o.v.name||Date.now()-(o.at||0)>12*36e5)return null;
     const n=o.v.name;
-    const known=['today','vocab','me','archive','hard','text','library','wf','progress','wfrev'].indexOf(n)>=0||(n==='libfolder'&&EXAM_FOLDERS.some(x=>x.id===o.v.f))||(n==='libset'&&o.lv&&o.lv.id)||(n==='read'&&findText(o.v.id))||TEACH_VIEWS.indexOf(n)>=0||(n==='set'&&S.sets.some(s=>s.id===o.v.id));
+    const known=['today','vocab','me','archive','hard','text','library','wf','progress','wfrev','lc','lctexts','lctask','lcreview','lcquick','lcdrill','lcbank','lctraps','lcprogress'].indexOf(n)>=0||(n==='libfolder'&&EXAM_FOLDERS.some(x=>x.id===o.v.f))||(n==='libset'&&o.lv&&o.lv.id)||(n==='read'&&findText(o.v.id))||TEACH_VIEWS.indexOf(n)>=0||(n==='set'&&S.sets.some(s=>s.id===o.v.id));
     if(!known)return null;
-    if(TEACH_VIEWS.indexOf(n)>=0){const c=JSON.parse(localStorage.getItem(PKEY)||'null');if(!c||c.role!=='teacher')return null;}
+    if(TEACH_VIEWS.indexOf(n)>=0||(n.startsWith('lc')&&o.v.sid)){const c=JSON.parse(localStorage.getItem(PKEY)||'null');if(!c||c.role!=='teacher')return null;}
     return o;
   }catch(e){return null;}
 }
 /* teacher screens need the signed-in session first, so they wait for it instead of flashing Today */
 function bootView(){
   const o=viewLoad();if(!o)return false;
-  if(TEACH_VIEWS.indexOf(o.v.name)>=0){
+  if(TEACH_VIEWS.indexOf(o.v.name)>=0||(o.v.name.startsWith('lc')&&o.v.sid)){
     if(!sb)return false;
     PENDV=o;setTimeout(restorePending,7000);return 'wait';
   }
@@ -10747,8 +10751,12 @@ setInterval(()=>{if(cloudEnabled()&&document.visibilityState==='visible')cloudPu
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator){const reg=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});if(document.readyState==='complete')reg();else addEventListener('load',reg);}
 }
+function startApp(){
 if(BOOT_IDB){_wLock=true;const a=$('#app');if(a)a.innerHTML=skel(5);bootStore().then(bootApp,bootApp);}
 else bootApp();
+}
 </script>
+<script src="lib/lc-ui.js?v=3"></script>
+<script>startApp();</script>
 </body>
 </html>
