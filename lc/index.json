@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "counts": {
+    "texts": 50,
+    "gaps": 350,
+    "drill": 221,
+    "bank": 584
+  },
+  "files": {
+    "ege-1.json": {
+      "hash": "7977ac9bea98c9040db1e29af29718467779f241195a75832850665b438fc608",
+      "count": 50
+    },
+    "drill.json": {
+      "hash": "28822a78bcc34323deeb07cd0e90d1a7c5adb093edde1d06d1fbc565d6b7a306",
+      "count": 221
+    },
+    "bank.json": {
+      "hash": "b52c732b1613b08252429238cba70f149dded2672a2e0d3333a8fb4d8c1fbe36",
+      "count": 584
+    },
+    "clusters.json": {
+      "hash": "98e304bdf2f90e69a2b97532d4aa311d489e420acdda4bb1bca96a7cba27ca69",
+      "count": 1070
+    },
+    "lists.json": {
+      "hash": "602579ff69500694f8fa812d8d3ef72a34f1e434439eb3e8c9b2be2f48b8982e",
+      "count": 71
+    }
+  },
+  "version": "ff933eef4ba984c3",
+  "compatible_draft_versions": [
+    "326e4e7d0162fda0",
+    "c08bc218746bdb9a"
+  ]
+}

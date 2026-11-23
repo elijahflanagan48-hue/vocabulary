@@ -1,6 +1,7 @@
-const CACHE = 'vocab-v183';
+const CACHE = 'vocab-v184';
+const LC_CACHE = 'noeon-lc-v1';
 const FILES = ['./', './index.html', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
-  './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
+  './lib/lc-core.js?v=3', './lib/lc-ui.js?v=3', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
 const OCR_CACHE = 'noeon-ocr-v1';
 const EXTERNAL = [];
 /* how long the app waits for the network before opening the saved copy (files other than the page itself) */
@@ -41,7 +42,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== OCR_CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== OCR_CACHE && k !== LC_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -70,6 +71,20 @@ self.addEventListener('fetch', e => {
         caches.match(req).then(hit => hit || fetchAndKeep(req))
       );
     }
+    return;
+  }
+
+  /* MC packs are addressed by their content version. Keep them across shell releases. */
+  if (/\/lc\/[^/]+\.json$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(LC_CACHE), hit = await c.match(req);
+      const fresh = () => fetch(req).then(res => { if (res.ok) e.waitUntil(c.put(req,res.clone())); return res; });
+      if (!/\/index\.json$/.test(url.pathname)) return hit || fresh();
+      const net = fresh();
+      e.waitUntil(net.then(()=>{},()=>{}));
+      if (!hit) return net;
+      return Promise.race([net.then(r=>r.ok?r:hit,()=>hit),new Promise(resolve=>setTimeout(()=>resolve(hit),WAIT_MS))]);
+    })());
     return;
   }
 

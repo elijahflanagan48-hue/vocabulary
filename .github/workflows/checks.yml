@@ -2,6 +2,7 @@ name: Проверка приложения
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 jobs:
   checks:
@@ -15,3 +16,8 @@ jobs:
       - run: npm i --no-save --no-package-lock playwright@1
       - run: npx playwright install --with-deps chromium
       - run: node tests/run.mjs
+      - run: node --test tests/lc-core.cjs
+      - run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - run: python3 tools/validate_mc.py lc
+      - run: node tests/lc-browser.mjs
+      - run: node tests/lc-offline.mjs
