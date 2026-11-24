@@ -116,6 +116,23 @@ await check('«Учить»: если часть слов усвоена, мож
   all.click(); await sleep(300);
   assert(/\/8/.test(txt()), 'в занятии не все 8 слов: ' + txt().slice(0, 80));
 }, SEED.toString()));
+await check('выделение: один инструмент — номера, диапазон, «Заниматься выбранными»', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  go('set', { id: 's1' }); await sleep(100);
+  document.querySelector('.numx[data-rn="2"]').click(); await sleep(150);
+  assert(selMode && selIds.size === 1, 'первый тап по номеру не включил выделение');
+  document.querySelector('.numx[data-rn="4"]').click(); await sleep(150);
+  assert(selIds.size === 2, 'второй тап по номеру должен добавлять слово');
+  rngSheet(); await sleep(100); rpStart(); await sleep(50);
+  document.querySelector('.numx[data-rn="5"]').click(); await sleep(100);
+  document.querySelector('.numx[data-rn="7"]').click(); await sleep(150);
+  assert(selIds.size === 5, 'диапазон 5–7 + 2 и 4 должен дать 5 слов, а дал ' + selIds.size);
+  selPractice(); await sleep(200);
+  assert(!selMode && setRange && setRange.ids && setRange.ids.size === 5, 'занятие по выбранным не задалось');
+  assert(viewPool().length === 5, 'в пуле должно быть 5 слов, а ' + viewPool().length);
+  rangeEnter(); await sleep(150);
+  assert(selMode && selIds.size === 5, 'полоса диапазона должна открывать то же выделение с текущими словами');
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */

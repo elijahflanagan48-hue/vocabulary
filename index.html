@@ -241,7 +241,8 @@ header h1{flex:1;min-width:0;margin:0;font-family:var(--ff-serif);font-size:25px
   padding:20px 16px calc(14px + env(safe-area-inset-bottom))}
 .selbar .in{max-width:680px;margin:0 auto}
 /* while the selection bar is open, the list ends above it — the last word stays fully visible */
-body:has(.selbar){padding-bottom:calc(196px + env(safe-area-inset-bottom))}
+body:has(.selbar){padding-bottom:calc(256px + env(safe-area-inset-bottom))}
+body:has(.selbar) .rphint{bottom:calc(210px + env(safe-area-inset-bottom))}
 body:has(.markbar){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .btn:disabled{opacity:.5;box-shadow:none}
 .rv{display:block;padding:13px 15px}
@@ -1123,7 +1124,7 @@ const $$=s=>[...document.querySelectorAll(s)];
 const KEY='vocab.v2';
 /* ---------- interface language ---------- */
 const RU_DICT={"Streak rescued!":"Серия спасена!","Rescue your streak":"Восстановить серию","Yesterday was missed. Study {w} today — for yesterday and for today — and your streak of {n} comes back.":"Вчера день пропущен. Выучите сегодня {w} — за вчера и за сегодня — и серия в {n} вернётся. Если пропустить ещё день, серия сбросится.","Some changes have not reached the cloud yet (no connection?). If you sign out now they will be lost. Sign out anyway?":"Часть изменений ещё не попала в облако (нет интернета?). Если выйти сейчас, они пропадут. Всё равно выйти?","word":"слово","words2":"слова","words":"слов","question":"вопрос","questions":"вопросов","day2":"дня","Русский":"Русский","Lists":"Списки","Archive":"Архив","Tricky words":"Сложные слова","My students":"Мои ученики","Settings":"Настройки","Account":"Аккаунт","Search":"Поиск","Close":"Закрыть","Done":"Готово","Cancel":"Отмена","Create":"Создать","Add":"Добавить","Save":"Сохранить","Delete":"Удалить","Rename":"Переименовать","Again":"Ещё раз","Check":"Проверить","Answer":"Ответ","Name":"Имя","Email":"Почта","Password":"Пароль","Pace":"Темп","Streak":"Серия","Loading…":"Загрузка…","New list":"Новый список","New name":"Новое название","Your name":"Ваше имя","e.g. Unit 1":"например, Unit 1","you@example.com":"you@example.com","reliable":"reliable","a reliable friend":"a reliable friend","надёжный":"надёжный","Word (English)":"Слово (английский)","Translation":"Перевод","Example (optional)":"Пример (необязательно)","Import words":"Импорт слов","Reset progress":"Сбросить прогресс","Delete list":"Удалить список","Flashcards":"Карточки","Learn":"Учить","Test":"Тест","Match":"Пары","Review":"Повторение","Result":"Результат","Vocabulary":"Словарь","flip through":"листать","until mastered":"до усвоения","check yourself":"проверка","race the clock":"на время","review":"повторение","revise":"повторить","Select":"Выбрать","Select all":"Выбрать все","Clear selection":"Снять выделение","Learning":"Учу","Learned":"Выучено","Needs work":"Нужно подтянуть","learning":"учу","learned":"выучено","Your word lists will live here":"Здесь будут ваши списки слов","Create a list — for example “Unit 1” — and start adding new words. Learned words collect in a shared Archive.":"Создайте список — например «Unit 1» — и добавляйте слова. Выученные собираются в общий Архив.","Add your first word":"Добавьте первое слово","Tap ＋ below to enter a word and its translation, or import a whole list from the ⋯ menu.":"Нажмите ＋ внизу, чтобы ввести слово и перевод, или импортируйте список целиком через меню ⋯.","Nothing found":"Ничего не найдено","Archive is empty":"Архив пуст","Learned words from all your lists collect here — automatically in Learn and Test, or when you move them here with Select.":"Сюда попадают выученные слова из всех списков — сами в режимах «Учить» и «Тест» либо вручную через «Выбрать».","Nothing tricky right now":"Пока всё даётся легко","Words you keep missing in tests and Learn will gather here, so you can drill exactly those.":"Слова, в которых вы часто ошибаетесь, будут собираться здесь — чтобы отрабатывать именно их.","Words where mistakes outnumber correct answers. They leave this list as soon as you get them right more often.":"Слова, где ошибок больше, чем верных ответов. Они уйдут отсюда, как только вы начнёте отвечать правильно чаще.","learned words from all lists":"выученные слова из всех списков","from all lists":"из всех списков","Add to Home Screen.":"Добавьте на экран «Домой».","In Safari: Share → “Add to Home Screen”. Then it's always one tap away and works offline.":"В Safari: «Поделиться» → «На экран «Домой»». Тогда приложение всегда под рукой и работает без интернета.","Today":"Сегодня","day":"день","days":"дней","Daily goal":"Цель на день","A day counts towards your streak once you've studied this many different words.":"День засчитывается в серию, когда вы разобрали столько разных слов.","Current:":"Сейчас:","best:":"рекорд:","Review schedule":"График повторений","Words you've learned come back from the Archive at growing intervals, so they actually stick. Switch it off and the Archive just stores them.":"Выученные слова возвращаются из Архива через растущие промежутки — так они действительно запоминаются. Если выключить, Архив будет просто хранилищем.","Spaced review":"Интервальные повторения","Gentle":"Щадящий","Standard":"Обычный","Intense":"Интенсивный","Custom":"Свой","Easy-going — the default. Switch to Standard or Intense if words slip away between reviews.":"Спокойный режим, стоит по умолчанию. Переключитесь на «Обычный» или «Интенсивный», если слова успевают забыться.","Your intervals (days, comma separated)":"Свои промежутки (дни через запятую)","Most per session":"Не больше за подход","If you forget a word":"Если слово забыто","Ask again tomorrow":"Спросить завтра","Send back to the list":"Вернуть в список","The word leaves the Archive and goes back into your list to learn again.":"Слово уйдёт из Архива обратно в список — учить заново.","The word stays in the Archive and returns tomorrow.":"Слово останется в Архиве и вернётся завтра.","Enter days, e.g. 1, 3, 7, 14":"Введите дни, например 1, 3, 7, 14","Schedule saved ✓":"График сохранён ✓","Appearance":"Оформление","Auto":"Авто","Light by day, dark at night.":"Днём светлая, ночью тёмная.","Using your location for exact sunrise & sunset.":"Рассвет и закат вычисляются по вашему местоположению.","Use my location":"Использовать геопозицию","for exact sunrise & sunset.":"— для точного рассвета и заката.","Requesting location…":"Запрашиваю геопозицию…","Location denied":"Доступ к геопозиции запрещён","Location not available":"Геопозиция недоступна","Using your sunrise & sunset":"Считаю по вашему рассвету и закату","Language":"Язык","Pronunciation":"Произношение","British — academic":"Британское — академическое","American":"Американское","The voice comes from your device. For the most natural English on iPhone: Settings → Accessibility → Spoken Content → Voices → English → download an":"Голос берётся из вашего устройства. Для самой естественной речи на iPhone: Настройки → Универсальный доступ → Устный контент → Голоса → English → скачайте голос","voice.":"(Enhanced).","Auto-translate":"Автоперевод","Google (fallback: MyMemory)":"Google (запасной — MyMemory)","MyMemory only":"Только MyMemory","The translation fills in automatically as you type":"Перевод подставится сам, пока вы печатаете","Translating…":"Перевожу…","Options — tap to use:":"Варианты — нажмите, чтобы выбрать (можно несколько):","Irregular verb":"Неправильный глагол","Examples from the dictionary — tap to use:":"Примеры из словаря — нажмите, чтобы подставить:","Add the next word":"Добавьте следующее слово","Enter a word":"Введите слово","Enter a translation":"Введите перевод","Enter a name":"Введите название","Added ✓":"Добавлено ✓","Progress reset":"Прогресс сброшен","Moved to Archive ✓":"В Архив ✓","Moved back to learning":"Вернул в список","Nothing due right now":"Сейчас нечего повторять","No words":"Нет слов","No words to learn":"Нет слов для изучения","Need at least 3 words":"Нужно хотя бы 3 слова","Nothing to import":"Нечего импортировать","Imported ✓":"Импортировано ✓","No storage space left":"На устройстве кончилось место — сделайте резервную копию или войдите в аккаунт","Couldn’t read the file":"Не удалось прочитать файл","Exit this session?":"Выйти из занятия?","Move all words of this list back from Archive and reset progress?":"Вернуть все слова списка из Архива и обнулить прогресс?","Correct ✓":"Верно ✓","Wrong":"Неверно","Almost — mind the spelling":"Почти — следите за написанием","Correct spelling: ":"Правильное написание: ","Answer: ":"Ответ: ","the match is correct":"пара верна","the match is wrong":"пара неверна","Is this a correct match?":"Пара подобрана верно?","Type the translation":"Напишите перевод","Type in English":"Напишите по-английски","Choose the translation":"Выберите перевод","Choose the word":"Выберите слово","tap to flip":"нажмите, чтобы перевернуть","Don't know":"Не знаю","Deck complete":"Колода пройдена","Review tough ones":"Повторить трудные","Great job!":"Отлично!","Review complete":"Повторение завершено","You revised every word in this session.":"Вы повторили все слова этого подхода.","Every word this session is mastered and moved to the Archive.":"Все слова подхода усвоены и ушли в Архив.","Excellent!":"Превосходно!","Good effort":"Неплохо","Keep practising":"Нужно ещё поработать","How many questions":"Сколько вопросов","Question types":"Типы вопросов","Multiple choice":"Выбор из вариантов","Type the answer":"Ввод ответа","True / false":"Верно / неверно","Start test":"Начать тест","Pick at least one type":"Выберите хотя бы один тип","Finish test":"Завершить тест","Retry mistakes":"Повторить ошибки","Mistakes":"Ошибки","Spelling slips":"Описки","no answer":"нет ответа","Match each word with its translation":"Соедините слово с переводом","Preview will appear here":"Здесь появится предпросмотр","Paste a list from Quizlet, Excel or plain text. Translations are optional — they'll be filled in automatically.":"Вставьте список из Quizlet, Excel или обычного текста. Переводы можно не писать — подставятся сами.","Between word and translation":"Между словом и переводом","Between cards":"Между карточками","Tab ⇥":"Табуляция ⇥","Dash –":"Тире –","Comma":"Запятая","New line":"Новая строка","; semicolon":"; точка с запятой","Blank line":"Пустая строка","Translate when the translation is missing":"Переводить, если перевода нет","Sign in":"Войти","Sign up":"Регистрация","Sign out":"Выйти","Create account":"Создать аккаунт","Please wait…":"Минутку…","An account syncs your words across devices. Using the app without one keeps everything on this device only.":"С аккаунтом слова синхронизируются между устройствами. Без него всё хранится только на этом устройстве.","Can't reach the sign-in service right now. Check your connection — the app keeps working offline on this device.":"Не получается связаться с сервисом входа. Проверьте интернет — на этом устройстве приложение работает и без него.","Enter email and password":"Введите почту и пароль","This email is already registered — sign in instead.":"Эта почта уже зарегистрирована — войдите.","Wrong email or password.":"Неверная почта или пароль.","Password must be at least 8 characters.":"Пароль должен быть не короче 8 символов.","Confirm your email first — check your inbox.":"Сначала подтвердите почту — проверьте входящие.","That email address doesn’t look right.":"Адрес почты выглядит неправильно.","No connection — try again when you’re online.":"Нет связи — попробуйте, когда появится интернет.","Something went wrong":"Что-то пошло не так","Account created ✓":"Аккаунт создан ✓","Check your email to confirm, then sign in":"Подтвердите почту по письму и войдите","Signed in ✓":"Вы вошли ✓","Signed out":"Вы вышли","Loading your profile…":"Загружаю профиль…","Teacher":"Учитель","Student":"Ученик","words sync automatically":"слова синхронизируются","Your code — give it to students":"Ваш код — дайте его ученикам","A student enters this in their Account to give you access to their lists.":"Ученик вводит его в разделе «Аккаунт», и вы получаете доступ к его спискам.","Link to a teacher":"Привязаться к учителю","Teacher's code":"Код учителя","Your teacher can then see and edit your lists.":"После этого учитель сможет видеть и править ваши списки.","Enter the code":"Введите код","No teacher found with that code":"Учитель с таким кодом не найден","Couldn’t link — try again":"Не удалось привязаться — попробуйте ещё раз","Not signed in":"Вы не вошли","Syncing…":"Синхронизирую…","Synced ✓":"Синхронизировано ✓","No students linked yet":"Пока нет привязанных учеников","Open Account and share your code. Once a student enters it, their lists appear here.":"Откройте «Аккаунт» и передайте свой код. Как только ученик его введёт, его списки появятся здесь.","No lists yet":"Пока нет списков","You can create the first list for this student below.":"Первый список для этого ученика можно создать ниже.","No words yet":"Пока нет слов","Tap ＋ to add the first word.":"Нажмите ＋, чтобы добавить первое слово.","Words this student has mastered will show up here.":"Здесь появятся слова, которые ученик уже усвоил.","New word":"Новое слово","Word":"Слово","Couldn’t save — check your connection":"Не удалось сохранить — проверьте связь","Couldn’t create — check your connection":"Не удалось создать — проверьте связь","Couldn’t delete":"Не удалось удалить","Couldn’t update":"Не удалось обновить","Saved ✓":"Сохранено ✓","Creating…":"Создаю…","Saving…":"Сохраняю…","Delete this word from the student’s list?":"Удалить это слово из списка ученика?","Deleted":"Удалено","active today":"занимался сегодня","active yesterday":"занимался вчера","no activity yet":"ещё не занимался","this week":"за неделю","Words are stored on this device only. Sign in to sync them across devices — or keep using the app locally and make a backup now and then.":"Слова хранятся только на этом устройстве. Войдите, чтобы они синхронизировались, — или пользуйтесь локально и время от времени делайте резервную копию.","Your words sync to your account and are available on any device you sign in on.":"Слова привязаны к аккаунту и доступны на любом устройстве, где вы вошли.","All words":"Все слова","mastered":"выучено","due for review":"к повторению","Repeats after":"Повторы через","Due now":"Сейчас к повторению","off":"выкл","At least 8 characters":"Не короче 8 символов","learned words":"выученные слова","This list will appear in the student’s app.":"Список появится в приложении ученика.","correct":"верно","moved to Archive":"ушло в Архив","Next review":"Следующее повторение","next review":"следующее повторение","Still blank":"Без ответа осталось","Finish anyway?":"Всё равно завершить?","Delete words?":"Удалить слова?","This can't be undone.":"Это нельзя отменить.","Added":"Добавлено","Found":"Найдено","without translation":"без перевода","Linked to":"Привязались к","Can’t reach the translator — enter the translation manually":"Переводчик недоступен — введите перевод вручную","Didn’t know":"Не знал","active":"занимался","ago":"назад","last seen":"был","today":"сегодня","tomorrow":"завтра","in":"через","week":"неделю","week2":"недели","weeks":"недель","month":"месяц","month2":"месяца","months":"месяцев","English":"English","In Safari: Share → “Add to Home Screen”. Then it’s always one tap away and works offline.":"В Safari: «Поделиться» → «На экран «Домой»». Тогда приложение всегда под рукой и работает без интернета.","with mistakes":"с ошибками","Show all questions":"Показать все вопросы","Collapse":"Свернуть","Backup (all lists)":"Резервная копия (все списки)","Restore from file":"Восстановить из файла","Send to student (file)":"Отправить ученику (файл)","Sync now":"Синхронизировать","Export PDF":"Скачать PDF","Show":"Показывать","Words and translations":"Слова и переводы","Words only — translations hidden":"Только слова — переводы скрыты","Translations only — words hidden":"Только переводы — слова скрыты","Include examples":"С примерами","Create PDF":"Создать PDF","Couldn’t create the PDF":"Не удалось создать PDF","Whole list":"Весь список","Pick which words of this list to practise — for example from 5 to 15.":"Выберите, какие слова списка тренировать, например с 5 по 15.","Pick which words to practise — for example from 5 to 15.":"Выберите, какие слова тренировать, например с 5 по 15.","Your login expired — sign out and sign in again.":"Вход устарел — выйдите из аккаунта и войдите снова.","Take a test to move them to the Archive.":"Пройдите тест, чтобы перенести их в Архив.","Every word this session is mastered.":"Все слова подхода усвоены.","Resume test":"Продолжить тест","Discard":"Отменить","Student name":"Имя ученика","Run the rename SQL in Supabase first (see the instructions).":"Сначала выполните SQL для переименования в Supabase (см. инструкцию).","These words go straight to the Archive.":"Эти слова сразу попадут в Архив.","Learned words stay in the Archive.":"Выученные слова останутся в Архиве.","This word goes straight to the Archive.":"Слово сразу попадёт в Архив.","Added to the Archive ✓":"Добавлено в Архив ✓","Streak/settings not synced":"Серия и настройки не синхронизированы","Sign in / Sign up":"Войти / Зарегистрироваться","To learning":"В список","To Archive":"В Архив","Pronounce":"Произнести","Light":"Светлая","Dark":"Тёмная","The word is shown in Russian — recall and type (or choose) the English. You can move between questions and fix your answers before finishing.":"Слово показывается по-русски — вспомните и напишите (или выберите) английское. Между вопросами можно свободно ходить и править ответы до завершения.","New list for":"Новый список для","Back":"Назад","Next":"Дальше","Finish":"Завершить","Know":"Знаю","Study":"Заниматься","Practice anyway":"Позаниматься всё равно","Choose a mode":"Выбрать режим","to review":"повторить","new":"новых","tricky":"сложных","Session":"Занятие","reviewed":"повторено","returned to learning":"вернулось в список","Nothing due today":"На сегодня всё","Start with a few words":"Начните с нескольких слов","Add words to your dictionary and this screen will plan each day for you.":"Добавьте слова в словарь — и этот экран будет планировать занятия за вас.","Go to the dictionary":"Открыть словарь","Tricky":"Сложные","Scope":"Что учим","Me":"Я","Profile":"Профиль","Students":"Ученики","Dictionary":"Словарь","Interface":"Интерфейс","Learning plan":"План занятий","Data":"Данные","Words stay on this device":"Слова только на этом устройстве","for today":"на сегодня","My words":"Мои слова","Study this list":"Заниматься по списку","Show all":"Показать все","The words go straight into the student’s list.":"Слова попадут сразу в список ученика.","Tap ＋ to add the first word, or import a whole list from the ⋯ menu.":"Нажмите ＋, чтобы добавить первое слово, или импортируйте список целиком через меню ⋯.","The database refused this. Open Supabase → SQL Editor and run the access-rule fix.":"База отклонила запись: не хватает правила доступа. Откройте Supabase → SQL Editor и выполните исправление.","Forgot password?":"Забыли пароль?","Reset password":"Восстановление пароля","We’ll email you a link to set a new password.":"Мы отправим на почту ссылку, чтобы задать новый пароль.","Send link":"Отправить ссылку","Check your email — the link is on its way.":"Проверьте почту — ссылка уже в пути.","New password":"Новый пароль","Repeat password":"Повторите пароль","Save password":"Сохранить пароль","Passwords don’t match":"Пароли не совпадают","Password changed ✓":"Пароль изменён ✓","Set a new password":"Задайте новый пароль","Back to sign in":"Назад ко входу","Remove student":"Убрать ученика","Remove":"Убрать","Remove this student from your list? Their words stay with them — you just lose access to them.":"Убрать ученика из вашего списка? Его слова останутся у него — просто вы перестанете их видеть.","Student removed":"Ученик убран","Couldn’t remove — run the unlink SQL in Supabase first.":"Не удалось убрать — сначала выполните SQL в Supabase (см. инструкцию).","Edit":"Изменить","Color":"Цвет","No color":"Без цвета","Colors need a database update — run the SQL from the instructions.":"Для цветов нужен SQL в Supabase (см. инструкцию).","Duplicates":"Дубликаты","Right answer":"Правильно","The database has no language column yet.":"В базе ещё нет колонки языка.","Practice here does not change your progress or the assignment result.":"Тренировка не меняет ваш прогресс и результат задания.","Voice":"Голос","Automatic":"Автоматически","Online voice (Google)":"Онлайн-голос (Google)","Automatic picks the best voice on your device. If the voice sounds odd, choose another one or the online voice.":"«Автоматически» выбирает лучший голос на устройстве. Если голос звучит странно, выберите другой или онлайн-голос.","Speech speed":"Скорость речи","Slow":"Медленно","Normal":"Обычная","Fast":"Быстро","Create a set":"Создать набор","Create a set here — it stays hidden until you choose who sees it.":"Создайте набор здесь — он остаётся скрытым, пока вы не выберете, кому он виден.","Edit words":"Править слова","Edit set":"Правка набора","New set":"Новый набор","Paste a list":"Вставить списком","Add a word":"Добавить слово","One word per line: word – translation (a dash, a tab or a colon between them). From Quizlet, Excel or a note.":"Одно слово в строке: слово – перевод (тире, табуляция или двоеточие). Из Quizlet, Excel или заметки.","Discard your changes?":"Отменить изменения?","Nothing to add":"Нечего добавлять","These words are in this list more than once. Delete the extra copies and keep one of each?":"Эти слова встречаются в списке больше одного раза. Удалить лишние копии и оставить по одной (с лучшим прогрессом)?","also in":"ещё в","No duplicates":"Дубликатов нет","These words are in the Archive more than once. Delete the extra copies and keep one of each?":"Эти слова есть в Архиве больше одного раза. Удалить лишние копии и оставить по одной?","Delete copies":"Удалить копии","Keep both":"Оставить как есть","Copies removed":"Копии удалены","is already in the Archive":"уже есть в Архиве","copies":"копий","Marker":"Маркер","Tap a word or drag over several to highlight them.":"Нажмите на слово или проведите по нескольким, чтобы выделить."};
-Object.assign(RU_DICT,{"Some words are already mastered.":"Часть слов уже усвоена.","Only not yet mastered":"Только неусвоенные"});
+Object.assign(RU_DICT,{"Tap the numbers of the words to select them. “Range” selects everything between two words.":"Нажимайте на номера слов, чтобы выделить их. «Диапазон» выделяет всё между двумя словами.","Select a range":"Выделить диапазон","Practise selected":"Заниматься выбранными","Some words are already mastered.":"Часть слов уже усвоена.","Only not yet mastered":"Только неусвоенные"});
 function t(s){try{if((S.settings.lang||"ru")==="en")return s;}catch(e){}return RU_DICT[s]||s;}
 function plr(n,one,few,many){const a=n%10,b=n%100;return (S.settings.lang||"ru")==="en"?(n===1?one:many):(a===1&&b!==11?one:(a>=2&&a<=4&&(b<10||b>=20)?few:many));}
 const nWords=n=>n+" "+plr(n,t("word"),t("words2"),t("words"));
@@ -1564,12 +1565,13 @@ function archNumbered(lang){return allArchived(lang).map((x,i)=>Object.assign({}
 function archSlice(lang){
   const all=archNumbered(lang);
   if(!archRange)return all;
-  const a=Math.max(1,archRange.from),b=Math.min(all.length,archRange.to);
-  return all.filter(x=>x.n>=a&&x.n<=b);
+  const a=Math.max(1,archRange.from),b=Math.min(all.length,archRange.to),ids=archRange.ids;
+  return all.filter(x=>x.n>=a&&x.n<=b&&(!ids||ids.has(x.w.id)));
 }
 function archRangeLabel(lang){
   const total=archCount(lang);
   if(!archRange)return t('Whole Archive')+' · '+nWords(total);
+  if(archRange.ids)return t('Selected')+': '+archRange.ids.size;
   const a=Math.max(1,archRange.from),b=Math.min(total,archRange.to);
   return a+'–'+b+' '+t('of')+' '+total;
 }
@@ -1580,7 +1582,7 @@ function setSliceOf(s){
   const all=setNumbered(s),r=(setRange&&setRange.id===s.id)?setRange:null;
   if(!r)return all;
   const a=Math.max(1,r.from),b=Math.min(all.length,r.to);
-  return all.filter(x=>x.n>=a&&x.n<=b);
+  return all.filter(x=>x.n>=a&&x.n<=b&&(!r.ids||r.ids.has(x.w.id)));
 }
 function rctx(){
   if(view.name==='archive'){
@@ -1590,16 +1592,16 @@ function rctx(){
   if(view.name==='set'){
     const s=curSet(),total=s?active(s).length:0;
     return {total,cur:(s&&setRange&&setRange.id===s.id)?setRange:null,hint:t('Pick which words of this list to practise — for example from 5 to 15.'),whole:t('Whole list'),
-      set:r=>{setRange=r&&s?{id:s.id,from:r.from,to:r.to}:null;render();}};
+      set:r=>{setRange=r&&s?{id:s.id,from:r.from,to:r.to,ids:r.ids}:null;render();}};
   }
   const total=(TV.base||[]).length;
   return {total,cur:(tRange&&tRange.setId===TV.setId&&(tRange.al||null)===(TV.alang||null))?tRange:null,hint:t('Pick which words to practise — for example from 5 to 15.'),whole:t('Whole list'),
-    set:r=>{tRange=r?{setId:TV.setId,al:TV.alang||null,from:r.from,to:r.to}:null;tDrawWords();}};
+    set:r=>{tRange=r?{setId:TV.setId,al:TV.alang||null,from:r.from,to:r.to,ids:r.ids}:null;tDrawWords();}};
 }
 function rangeBarHtml(c){
   if(c.total<2)return '';
-  const lbl=c.cur?(Math.max(1,c.cur.from)+'–'+Math.min(c.total,c.cur.to)+' '+t('of')+' '+c.total):(c.whole+' · '+nWords(c.total));
-  return `<button class="rangebar ${c.cur?'on':''}" onclick="rangeSheet()"><span>${ic('sliders',18)}${t('Range')}</span><em>${esc(lbl)}</em>${c.cur?`<span class="rbx" role="button" aria-label="${t('Whole list')}" onclick="event.stopPropagation();clearRange()">${ic('close',16)}</span>`:ic('right',17)}</button>`;
+  const lbl=c.cur?(c.cur.ids?t('Selected')+': '+c.cur.ids.size:Math.max(1,c.cur.from)+'–'+Math.min(c.total,c.cur.to)+' '+t('of')+' '+c.total):(c.whole+' · '+nWords(c.total));
+  return `<button class="rangebar ${c.cur?'on':''}" onclick="rangeEnter()"><span>${ic('sliders',18)}${t('Range')}</span><em>${esc(lbl)}</em>${c.cur?`<span class="rbx" role="button" aria-label="${t('Whole list')}" onclick="event.stopPropagation();clearRange()">${ic('close',16)}</span>`:ic('right',17)}</button>`;
 }
 function findWord(id){
   for(const s of S.sets){const w=s.words.find(x=>x.id===id);if(w)return{w,s};}
@@ -3141,7 +3143,7 @@ async function linkTeacher(){
 /* ---------- router ---------- */
 let view={name:'home'};
 let selMode=false;const selIds=new Set();
-function clearSel(){selMode=false;selIds.clear();}
+function clearSel(){selMode=false;selIds.clear();try{rpCancel();}catch(e){}}
 function go(name,p={}){
   PENDV=null;todayPick=null;rowCap=400;if(window.rdClose)rdClose(1);if(inl)inlineCommit();swClose();
   /* older entry points still work: lists and the two smart lists are filters now */
@@ -3328,7 +3330,7 @@ set(app){
   const s=curSet();if(!s)return go('vocab');
   const pool=active(s),items=setSliceOf(s);
   const tbar=selMode
-   ?`<div class="tbar selt"><button class="lnk" onclick="selAll()">${selIds.size>=items.length&&items.length?t('Clear selection'):t('Select all')}</button><span class="selcnt">${t('Selected')}: ${selIds.size}</span><button class="lnk" onclick="toggleSelMode()">${t('Cancel')}</button></div>`
+   ?selTbar(false,selIds.size>=items.length&&items.length)
    :(pool.length?`<div class="tbar"><span class="t">${t('Learning')} · ${items.length}</span>${dupGroups(s.id).length?`<button class="lnk" onclick="dupSheet(null,'${s.id}')">${t('Duplicates')} · ${dupGroups(s.id).length}</button>`:''}<button class="lnk" onclick="toggleMarkMode()">${ic('pen',15,2)}${t('Marker')}</button><button class="lnk" onclick="toggleSelMode()">${ic('check',16,2)}${t('Select')}</button></div>`:'');
   app.innerHTML=hdr(s.name,"go('vocab')",`<button class="ic" aria-label="Menu" onclick="setMenu()">${ic('more')}</button>`)+
    (pool.length&&!selMode?rangeBarHtml(rctx()):'')+
@@ -3342,11 +3344,11 @@ set(app){
 archive(app){
   const lang=view.lang||null,total=archCount(lang),items=archSlice(lang);
   const tbar=selMode
-   ?`<div class="tbar selt"><button class="lnk" onclick="selAll()">${selIds.size>=items.length&&items.length?t('Clear selection'):t('Select all')}</button><span class="selcnt">${t('Selected')}: ${selIds.size}</span><button class="lnk" onclick="toggleSelMode()">${t('Cancel')}</button></div>`
+   ?selTbar(false,selIds.size>=items.length&&items.length)
    :(items.length?`<div class="tbar"><span class="t">${t('Learned')} · ${items.length}</span>${dupGroups().length?`<button class="lnk" onclick="dupSheet()">${t('Duplicates')} · ${dupGroups().length}</button>`:''}<button class="lnk" onclick="toggleSelMode()">${ic('check',16,2)}${t('Select')}</button></div>`:'');
   /* pick the slice first, then the mode — practice runs on exactly what is shown */
   const rangeBar=(total>1&&!selMode)
-   ?`<button class="rangebar ${archRange?'on':''}" onclick="rangeSheet()">
+   ?`<button class="rangebar ${archRange?'on':''}" onclick="rangeEnter()">
        <span>${ic('sliders',18)}${t('Range')}</span><em>${esc(archRangeLabel(lang))}</em>${archRange?`<span class="rbx" role="button" aria-label="${t('Whole list')}" onclick="event.stopPropagation();clearRange()">${ic('close',16)}</span>`:ic('right',17)}</button>`
    :'';
   app.innerHTML=hdr(t('Archive')+(lang?' · '+esc(langName(lang)):''),"go('vocab')",`<button class="ic" aria-label="Add word" onclick="wordForm(null,{arch:true,lang:'${lang||''}'})">${ic('plus')}</button><button class="ic" aria-label="Import" onclick="importSheet(false,{arch:true,lang:'${lang||''}'})">${ic('download')}</button><button class="ic" aria-label="PDF" onclick="pdfArchive()">${ic('send')}</button>`)+
@@ -3812,7 +3814,7 @@ function wordRows(items,qs,showSrc){
     const picked=selIds.has(w.id);
     const tricky=(w.bad||0)>=2&&(w.bad||0)>(w.ok||0);
     const left=selMode
-      ?`<span class="cbox ${picked?'on':''}">${picked?ic('check',14,2.4):''}</span>${n?`<span class="numx">${n}</span>`:''}`
+      ?`<span class="cbox ${picked?'on':''}">${picked?ic('check',14,2.4):''}</span>${n?`<span class="numx" data-rn="${n}">${n}</span>`:''}`
       :(n?`<span class="numx"${markMode?'':` data-rn="${n}"`}>${n}</span>`
         :w.arch?'<span class="chk">'+ic('check',14,2.2)+'</span>'
         :tricky?`<span class="chk" style="background:var(--bad-soft);color:var(--bad)">${w.bad}</span>`
@@ -4150,14 +4152,14 @@ function tDrawWords(anim){
   TV.base=base;
   const numOf=new Map(base.map((w,i)=>[w.id,i+1]));
   const rg=(tRange&&tRange.setId===setId&&(tRange.al||null)===(TV.alang||null))?tRange:null;
-  const list=rg?base.filter((w,i)=>i+1>=Math.max(1,rg.from)&&i+1<=Math.min(base.length,rg.to)):base;
+  const list=rg?base.filter((w,i)=>i+1>=Math.max(1,rg.from)&&i+1<=Math.min(base.length,rg.to)&&(!rg.ids||rg.ids.has(w.id))):base;
   const setName2=id=>{const s=(sets||[]).find(x=>x.id===id);return s&&s.name!==ARCH_NAME?s.name:'';};
   TV.list=list;
   const fq=fold(LQ);
   const shown=fq?list.filter(w=>fold(w.en+' '+w.ru+' '+(w.ex||'')).includes(fq)):list;
   const sb=$('#tsb');if(sb)sb.style.display=(base.length&&!tSelMode)?'':'none';
   const tbar=tSelMode
-   ?`<div class="tbar selt"><button class="lnk" onclick="tSelAll()">${tSelIds.size>=list.length&&list.length?t('Clear selection'):t('Select all')}</button><span class="selcnt">${t('Selected')}: ${tSelIds.size}</span><button class="lnk" onclick="tToggleSel()">${t('Cancel')}</button></div>`
+   ?selTbar(true,tSelIds.size>=list.length&&list.length)
    :(list.length?`<div class="tbar"><span class="t">${inArch?t('Learned'):t('Learning')} · ${list.length}</span>${inArch?'':`<button class="lnk" onclick="toggleMarkMode()">${ic('pen',15,2)}${t('Marker')}</button>`}${tDupGroups().length?`<button class="lnk" onclick="tDupSheet()">${t('Duplicates')} · ${tDupGroups().length}</button>`:''}<button class="lnk" onclick="tToggleSel()">${ic('check',16,2)}${t('Select')}</button></div>`:'');
   paint(el,(tSelMode?'':rangeBarHtml(rctx())+(list.length?tModesTop():''))+(list.length
     ?tbar+markHint()+
@@ -4166,7 +4168,7 @@ function tDrawWords(anim){
        return `<div class="item ${picked&&tSelMode?'pick':''}" data-id="${w.id}"${(!inArch&&!fq&&!tSelMode&&!markMode)?' data-dr="1"':''}${(!inArch&&w.mark)?` data-m="${w.mark}"`:''} onclick="${markMode?'':tSelMode?`tPick('${w.id}')`:`tWordForm('${w.id}')`}">
        ${(!inArch&&!fq&&!tSelMode&&!markMode)?`<span class="dgrip" aria-label="${t('Drag to reorder')}">${ic('grip',16)}</span>`:''}
        ${tSelMode
-         ?`<span class="cbox ${picked?'on':''}">${picked?ic('check',14,2.4):''}</span><span class="numx">${numOf.get(w.id)}</span>`
+         ?`<span class="cbox ${picked?'on':''}">${picked?ic('check',14,2.4):''}</span><span class="numx" data-rn="${numOf.get(w.id)}">${numOf.get(w.id)}</span>`
          :`<span class="numx"${markMode?'':` data-rn="${numOf.get(w.id)}"`}>${numOf.get(w.id)}</span>`}
        <div class="t"><div class="en">${esc(w.en)}${fqChip(w,tSetLang(w.set_id))}</div><div class="ru">${esc(w.ru||'')}${inArch&&setName2(w.set_id)?`<span class="src"> · ${esc(setName2(w.set_id))}</span>`:''}</div></div>
        ${(!tSelMode&&!inArch)?`<span class="pips"><i class="pip ${w.box>=1?'on1':''}"></i><i class="pip ${w.box>=2?'on2':''}"></i><i class="pip ${w.box>=3?'on3':''}"></i></span>`:''}
@@ -4190,23 +4192,24 @@ function tLaunch(m){
 }
 /* ---------- teacher: working on several of a student's words at once ---------- */
 let tSelMode=false,tSelIds=new Set();
-function tClearSel(){tSelMode=false;tSelIds.clear();}
-function tToggleSel(){tSelMode=!tSelMode;tSelIds.clear();if(tSelMode&&markMode){markMode=false;document.body.classList.remove('markmode');}tRedraw();}
+function tClearSel(){tSelMode=false;tSelIds.clear();try{rpCancel();}catch(e){}}
+function tToggleSel(){tSelMode=!tSelMode;tSelIds.clear();try{rpCancel();}catch(e){}if(tSelMode&&markMode){markMode=false;document.body.classList.remove('markmode');}tRedraw();}
 function tPick(id){if(tSelIds.has(id))tSelIds.delete(id);else tSelIds.add(id);tRedraw();}
 function tSelAll(){const l=TV.list||[];if(tSelIds.size>=l.length)tSelIds.clear();else l.forEach(w=>tSelIds.add(w.id));tRedraw();}
 /* redraw without refetching the whole dictionary from the cloud */
 function tRedraw(){tDrawWords();}
 function tSelBar(inArch){
   const n=tSelIds.size;
-  if(!inArch)return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">
+  const pr=`<button class="btn" style="flex:none;height:48px" ${n?'':'disabled'} onclick="selPractice()">${ic('sliders',17)}${t('Practise selected')}${n?` (${n})`:''}</button>`;
+  if(!inArch)return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">${pr}
     <button class="btn ghost mvb" style="flex:none;height:48px" ${n?'':'disabled'} onclick="tMoveSheet()">${ic('swap',17)}${t('To list')}${n?` (${n})`:''}</button>
     <div style="display:flex;gap:8px;flex:none"><button class="btn pri" style="flex:1;min-width:0" ${n?'':'disabled'} onclick="tBulkArch(true)">${ic('archive')}${t('To Archive')}${n?` (${n})`:''}</button>
     <button class="btn danger" style="flex:none;width:auto;padding:0 16px" ${n?'':'disabled'} onclick="tBulkDelete()" aria-label="${t('Delete')}">${ic('trash')}</button></div>
   </div></div>`;
-  return `<div class="selbar"><div class="in row2">
+  return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">${pr}<div class="row2">
     <button class="btn pri" ${n?'':'disabled'} onclick="tBulkArch(${inArch?'false':'true'})">${inArch?ic('reset')+t('To learning'):ic('archive')+t('To Archive')}${n?` (${n})`:''}</button>
     <button class="btn danger" ${n?'':'disabled'} onclick="tBulkDelete()">${ic('trash')}${t('Delete')}${n?` (${n})`:''}</button>
-  </div></div>`;
+  </div></div></div>`;
 }
 let tEditId=null;
 async function tPutMark(ids,m){
@@ -4612,20 +4615,21 @@ async function tCreateSet(){
 
 function selBar(inArch){
   const n=selIds.size;
+  const pr=`<button class="btn" style="flex:none;height:48px" ${n?'':'disabled'} onclick="selPractice()">${ic('sliders',17)}${t('Practise selected')}${n?` (${n})`:''}</button>`;
   const moveLabel=inArch?`${ic('reset')}${t('To learning')}${n?` (${n})`:''}`:`${ic('archive')}${t('To Archive')}${n?` (${n})`:''}`;
   const mv=(inArch||view.name!=='set')?'':`<button class="btn ghost mvb" style="flex:1;min-width:0;padding:0 10px;height:48px" ${n?'':'disabled'} onclick="moveSheet()">${ic('swap',17)}${t('To list')}</button>`;
-  if(mv)return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">
+  if(mv)return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">${pr}
     <div style="display:flex;gap:8px;flex:none"><button class="btn ghost" style="flex:1;min-width:0;padding:0 10px;height:48px" onclick="bulkCopy()">${t('Copy')}${n?` (${n})`:''}</button>${mv}</div>
     <div style="display:flex;gap:8px;flex:none"><button class="btn pri" style="flex:1;min-width:0" ${n?'':'disabled'} onclick="bulkArch(true)">${moveLabel}</button>
     <button class="btn danger" style="flex:none;width:auto;padding:0 16px" ${n?'':'disabled'} onclick="bulkDelete()" aria-label="${t('Delete')}">${ic('trash')}</button></div>
   </div></div>`;
-  return `<div class="selbar"><div class="in row2" style="display:flex;gap:8px">
+  return `<div class="selbar"><div class="in" style="display:flex;flex-direction:column;gap:8px">${pr}<div class="row2" style="display:flex;gap:8px">
     <button class="btn ghost" style="flex:none;width:auto;padding:0 16px" onclick="bulkCopy()">${t('Copy')}${n?` (${n})`:''}</button>
     <button class="btn pri" style="flex:1;min-width:0" ${n?'':'disabled'} onclick="bulkArch(${inArch?'false':'true'})">${moveLabel}</button>
     <button class="btn danger" style="flex:none;width:auto;padding:0 16px" ${n?'':'disabled'} onclick="bulkDelete()" aria-label="${t('Delete')}">${ic('trash')}</button>
-  </div></div>`;
+  </div></div></div>`;
 }
-function toggleSelMode(){selMode=!selMode;selIds.clear();if(selMode&&markMode){markMode=false;document.body.classList.remove('markmode');}render();}
+function toggleSelMode(){selMode=!selMode;selIds.clear();try{rpCancel();}catch(e){}if(selMode&&markMode){markMode=false;document.body.classList.remove('markmode');}render();}
 function togglePick(id){if(selIds.has(id))selIds.delete(id);else selIds.add(id);render();}
 function selAll(){const p=viewPool();if(selIds.size>=p.length)selIds.clear();else p.forEach(w=>selIds.add(w.id));render();}
 /* the selected words (all of the list when nothing is selected) as "word — translation" lines */
@@ -4765,46 +4769,77 @@ function rpHint(){
 }
 function rpStart(){closeSheet();RP={n:null,key:rpKey()};rpHint();}
 function rpCancel(){RP=null;rpHint();}
+/* one tool for picking words: the same selection serves moving, copying, deleting and practising */
+function selCtx(){
+  if(view.name==='archive'||view.name==='set'){
+    return {ids:selIds,on:()=>selMode,redraw:render,
+      start:()=>{selMode=true;selIds.clear();if(markMode){markMode=false;document.body.classList.remove('markmode');}},
+      stop:clearSel,
+      list:()=>{
+        if(view.name==='set'){const s=curSet();return s?setSliceOf(s).map(x=>({id:x.w.id,n:x.n})):[];}
+        return archSlice(view.lang||null).map(x=>({id:x.w.id,n:x.n}));}};
+  }
+  return {ids:tSelIds,on:()=>tSelMode,redraw:tRedraw,
+    start:()=>{tSelMode=true;tSelIds.clear();if(markMode){markMode=false;document.body.classList.remove('markmode');}},
+    stop:tClearSel,
+    list:()=>{const m=new Map((TV.base||[]).map((w,i)=>[w.id,i+1]));return (TV.list||[]).map(w=>({id:w.id,n:m.get(w.id)}));}};
+}
+function selTbar(tch,all){
+  const c=selCtx(),n=c.ids.size;
+  return `<div class="tbar selt"><button class="lnk" onclick="${tch?'tSelAll':'selAll'}()">${all?t('Clear selection'):t('Select all')}</button><button class="lnk" onclick="rngSheet()">${t('Range')}</button><span class="selcnt">${t('Selected')}: ${n}</span><button class="lnk" onclick="${tch?'tToggleSel':'toggleSelMode'}()">${t('Cancel')}</button></div>`
+   +(n?'':`<div class="hint" style="padding:0 18px 10px">${t('Tap the numbers of the words to select them. “Range” selects everything between two words.')}</div>`);
+}
 document.addEventListener('click',ev=>{
   const x=ev.target.closest&&ev.target.closest('.numx[data-rn]');if(!x)return;
+  const c=selCtx();
+  if(!c.on()){
+    /* the first tap on a number starts selecting */
+    const it=x.closest('.item');if(!it||!it.dataset.id)return;
+    ev.stopPropagation();ev.preventDefault();
+    c.start();c.ids.add(it.dataset.id);c.redraw();return;
+  }
+  if(!RP||RP.key!==rpKey())return;   /* a plain tap on a number is handled by the row: it toggles that word */
   ev.stopPropagation();ev.preventDefault();
   const n=+x.dataset.rn;
-  if(!RP||RP.key!==rpKey())RP={n:null,key:rpKey()};
   if(RP.n==null){RP.n=n;rpHint();return;}
   if(RP.n===n){RP.n=null;rpHint();return;}
-  const a=Math.min(RP.n,n),b=Math.max(RP.n,n),c=rctx();
+  const a=Math.min(RP.n,n),b=Math.max(RP.n,n);
   RP=null;rpHint();
-  c.set((a<=1&&b>=c.total)?null:{from:a,to:b});
+  c.list().forEach(e=>{if(e.n>=a&&e.n<=b)c.ids.add(e.id);});c.redraw();
 },true);
-function rangeSheet(){
-  const c=rctx(),total=c.total;
-  const a=c.cur?Math.max(1,c.cur.from):1;
-  const b=c.cur?Math.min(total,c.cur.to):total;
-  const presets=[];
-  for(let st=0;st<total&&presets.length<30;st+=100)presets.push([st+1,Math.min(total,st+100)]);
-  sheet(`<h2>${t('Choose a range')}</h2>
-   <div class="hint">${c.hint}</div>
+/* the Range bar above the modes just opens the same selection, pre-filled with what is practised now */
+function rangeEnter(){
+  const c=selCtx(),r=rctx();
+  const pre=r.cur?c.list().map(e=>e.id):[];
+  if(r.cur)r.set(null);
+  c.start();pre.forEach(id=>c.ids.add(id));c.redraw();
+}
+function rngSheet(){
+  const c=selCtx(),L=c.list();if(!L.length)return;
+  const ns=L.map(e=>e.n),mn=Math.min(...ns),mx=Math.max(...ns);
+  sheet(`<h2>${t('Select a range')}</h2>
    <button class="btn" style="margin-bottom:12px" onclick="rpStart()">${ic('sliders',18)}${t('Pick in the list by numbers')}</button>
    <div class="rangerow">
      <div class="field" style="flex:1"><label>${t('from')}</label>
-       <input class="inp" id="rFrom" type="number" inputmode="numeric" min="1" max="${total}" value="${a}"></div>
+       <input class="inp" id="rFrom" type="number" inputmode="numeric" min="${mn}" max="${mx}" value="${mn}"></div>
      <div class="field" style="flex:1"><label>${t('to')}</label>
-       <input class="inp" id="rTo" type="number" inputmode="numeric" min="1" max="${total}" value="${b}"></div>
+       <input class="inp" id="rTo" type="number" inputmode="numeric" min="${mn}" max="${mx}" value="${mx}"></div>
    </div>
-   ${presets.length>1?`<div class="chips" style="margin-bottom:12px">${presets.map(([x,y])=>
-     `<button class="chip" onclick="$('#rFrom').value=${x};$('#rTo').value=${y}">${x}–${y}</button>`).join('')}</div>`:''}
    <div class="err" id="rErr"></div>
-   <button class="btn pri" onclick="applyRange()">${t('Apply')}</button>
-   <div style="height:9px"></div>
-   <button class="btn ghost" onclick="clearRange()">${c.whole} · ${nWords(total)}</button>`);
+   <button class="btn pri" onclick="rngApply()">${t('Select')}</button>`);
   setTimeout(()=>{const e=$('#rFrom');if(e){e.focus();e.select();}},60);
 }
-function applyRange(){
-  const c=rctx(),total=c.total;
-  let a=parseInt(($('#rFrom')||{}).value,10),b=parseInt(($('#rTo')||{}).value,10);
-  if(!a||!b||a<1||b<1||a>b||a>total){const e=$('#rErr');if(e)e.textContent=t('Enter a correct range');return;}
-  b=Math.min(b,total);
-  closeSheet();c.set((a<=1&&b>=total)?null:{from:a,to:b});
+function rngApply(){
+  const c=selCtx();
+  const a=parseInt(($('#rFrom')||{}).value,10),b=parseInt(($('#rTo')||{}).value,10);
+  if(!a||!b||a<1||a>b){const e=$('#rErr');if(e)e.textContent=t('Enter a correct range');return;}
+  closeSheet();
+  c.list().forEach(e=>{if(e.n>=a&&e.n<=b)c.ids.add(e.id);});c.redraw();
+}
+function selPractice(){
+  const c=selCtx(),r=rctx();if(!c.ids.size)return;
+  const ids=new Set(c.ids);c.stop();
+  r.set({from:1,to:r.total,ids});
 }
 function clearRange(){const c=rctx();closeSheet();c.set(null);}
 
