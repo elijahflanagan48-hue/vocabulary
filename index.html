@@ -3198,6 +3198,23 @@ const hdr=(title,back,right='')=>{
 /* ---------- views ---------- */
 /* search ignores case and accents (kenyer finds kenyér) */
 const fold=x=>String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+/* the key for finding duplicates: one verb is one word whether it is written "to recognise", "recognize" or "To Recognize" —
+   the infinitive "to" and the British / American spelling do not make a different word */
+const dkey=x=>{
+  let k=fold(x).replace(/\s+/g,' ');
+  if(/^to [a-z]/.test(k))k=k.slice(3);
+  return k
+    .replace(/is(e|ed|es|ing|ation|ations|er|ers)\b/g,'iz$1')
+    .replace(/ys(e|ed|es|ing)\b/g,'yz$1')
+    .replace(/(colo|favo|behavio|neighbo|hono|labo|humo|rumo|harbo|flavo|savo|armo|endeavo|odo|rigo|vigo|valo)ur/g,'$1r')
+    .replace(/\b(cent|theat|met|lit|fib|calib)re(s?)\b/g,'$1er$2')
+    .replace(/\b(defen|offen|licen|preten)ce\b/g,'$1se')
+    .replace(/\b(catal|dial|anal)ogue(s?)\b/g,'$1og$2')
+    .replace(/\b(travel|cancel|model|label|level|fuel|signal|quarrel|marvel|counsel|channel|total|equal|rival|enrol)l(ed|ing|er|ers)\b/g,'$1$2')
+    .replace(/\bgrey/g,'gray').replace(/\bprogramme/g,'program').replace(/\btyre/g,'tire').replace(/\bplough/g,'plow')
+    .replace(/\baluminium/g,'aluminum').replace(/\bpractise/g,'practice').replace(/\bageing/g,'aging')
+    .replace(/\b(judg|acknowledg)ement/g,'$1ment').replace(/\bsceptic/g,'skeptic').replace(/\benquir/g,'inquir');
+};
 
 /* Russian <-> English name matching: "ясм" finds "Yasmina", "alex" finds "Алексей" */
 const XL_MAP={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya'};
@@ -3772,7 +3789,7 @@ function bulkMark(m){
 function dupGroups(sid){
   const map=new Map();
   S.sets.forEach(s=>{if(sid&&s.id!==sid)return;const lg=setLangOf(s);s.words.forEach(w=>{
-    if(sid?w.arch:!w.arch)return;const k=lg+'|'+fold(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push({w,s});});});
+    if(sid?w.arch:!w.arch)return;const k=lg+'|'+dkey(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push({w,s});});});
   /* in the Archive the oldest copy stays; in a list the copy with the most progress stays */
   const prog=w=>(w.box||0)*1e6+(w.ok||0)*1e3+(w.bad||0);
   return [...map.values()].filter(g=>g.length>1).map(g=>g.sort(sid
@@ -3780,9 +3797,9 @@ function dupGroups(sid){
     :((a,b)=>((a.w.aat||0)-(b.w.aat||0))||((a.w.added||0)-(b.w.added||0)))));
 }
 /* the same word also lives in another list or in the Archive — only shown, never deleted from here */
-const dupElsewhere=(s,w)=>{const lg=setLangOf(s),k=fold(w.en),n=[];
-  S.sets.forEach(o=>{if(o.id===s.id||setLangOf(o)!==lg)return;if(o.words.some(x=>fold(x.en)===k)){const nm=isHolder(o)?t('Archive'):o.name;if(n.indexOf(nm)<0)n.push(nm);}});return n;};
-const dupGroupsFor=(lang,en)=>S.sets.some(s=>setLangOf(s)===lang&&s.words.some(w=>w.arch&&fold(w.en)===fold(en)));
+const dupElsewhere=(s,w)=>{const lg=setLangOf(s),k=dkey(w.en),n=[];
+  S.sets.forEach(o=>{if(o.id===s.id||setLangOf(o)!==lg)return;if(o.words.some(x=>dkey(x.en)===k)){const nm=isHolder(o)?t('Archive'):o.name;if(n.indexOf(nm)<0)n.push(nm);}});return n;};
+const dupGroupsFor=(lang,en)=>S.sets.some(s=>setLangOf(s)===lang&&s.words.some(w=>w.arch&&dkey(w.en)===dkey(en)));
 /* each group of copies: tap the one to keep, the rest are deleted (the best-progress / oldest copy is pre-selected) */
 function dupGroupsHtml(gs,get,fn,keep,extra){
   return gs.map((g,gi)=>`<div class="dgh" style="padding:12px 14px 4px;font-weight:700">${esc(get(g[0]).w.en)} <span class="src">×${g.length}</span></div><div id="dg${gi}">${dupCopyRows(g,keep[gi]||0,gi,get,fn)}</div>${extra?extra(g):''}`).join('');
@@ -4251,7 +4268,7 @@ async function tBulkMark(m){
 /* duplicates in a student's Archive */
 function tDupGroups(){
   const map=new Map(),inList=TV.setId&&TV.setId!=='archive';
-  (TV.words||[]).forEach(w=>{if(inList?(w.arch||w.set_id!==TV.setId):!w.arch)return;const k=tSetLang(w.set_id)+'|'+fold(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push(w);});
+  (TV.words||[]).forEach(w=>{if(inList?(w.arch||w.set_id!==TV.setId):!w.arch)return;const k=tSetLang(w.set_id)+'|'+dkey(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push(w);});
   const prog=w=>(w.box||0)*1e6+(w.ok||0)*1e3+(w.bad||0);
   return [...map.values()].filter(g=>g.length>1).map(g=>g.sort(inList
     ?((a,b)=>(prog(b)-prog(a))||((a.position||0)-(b.position||0)))
@@ -4325,11 +4342,11 @@ async function tMvNew(){
 }
 async function tMvDo(tid){
   const ids=[...tSelIds];if(!ids.length||tid===TV.setId)return closeSheet();
-  const have=new Set((TV.words||[]).filter(w=>w.set_id===tid).map(w=>fold(w.en))),go1=[];let dup=0;
+  const have=new Set((TV.words||[]).filter(w=>w.set_id===tid).map(w=>dkey(w.en))),go1=[];let dup=0;
   ids.forEach(id=>{
     const w=(TV.words||[]).find(x=>x.id===id);if(!w||w.arch)return;
-    if(have.has(fold(w.en))){dup++;return;}
-    have.add(fold(w.en));go1.push(id);
+    if(have.has(dkey(w.en))){dup++;return;}
+    have.add(dkey(w.en));go1.push(id);
   });
   try{
     for(let i=0;i<go1.length;i+=100){
@@ -4465,7 +4482,7 @@ function tCardSide(){
     if(!en||tEditId||TV.setId==='archive'||tFamLang()!=='en'){box.innerHTML='';return;}
     const list=await famOf(en).catch(()=>[]);
     if(seq!==tFamSeq||!$('#tFam')||(($('#tEn')||{}).value||'').trim()!==en)return;
-    box.innerHTML=famHtml(list,TFAMSEL,'tFamToggle',new Set((TV.words||[]).filter(x=>!x.deleted).map(x=>fold(x.en))));
+    box.innerHTML=famHtml(list,TFAMSEL,'tFamToggle',new Set((TV.words||[]).filter(x=>!x.deleted).map(x=>dkey(x.en))));
   },420);
 }
 function tFamToggle(b){
@@ -4474,7 +4491,7 @@ function tFamToggle(b){
 }
 /* the chosen related words are translated and added to the same list of the student */
 async function tAddFamily(list,setId){
-  const have=new Set((TV.words||[]).map(x=>fold(x.en)));
+  const have=new Set((TV.words||[]).map(x=>dkey(x.en)));
   const res=await Promise.all(list.filter(w=>!have.has(fold(w))).map(async w=>({w,ru:await trQuick(w).catch(()=>'')})));
   const ok=res.filter(r=>r.ru),fail=res.filter(r=>!r.ru).map(r=>r.w);
   if(ok.length){
@@ -4543,7 +4560,7 @@ async function tSaveWord(id){
       if(error)throw error;
     }else{
       const toArch=TV.setId==='archive';
-      if(toArch&&TV.words.some(x=>x.arch&&tSetLang(x.set_id)===tArchLg&&fold(x.en)===fold(en))){
+      if(toArch&&TV.words.some(x=>x.arch&&tSetLang(x.set_id)===tArchLg&&dkey(x.en)===dkey(en))){
         err.textContent='“'+en+'” '+t('is already in the Archive');btn.disabled=false;btn.textContent=t('Add');return;
       }
       let setId=TV.setId,extra={box:0,arch:false};
@@ -4686,11 +4703,11 @@ function mvNew(){
 function mvDo(tid){
   const src=curSet(),dst=S.sets.find(x=>x.id===tid);
   if(!src||!dst||dst===src)return closeSheet();
-  const have=new Set(dst.words.map(w=>fold(w.en))),mv=[];let dup=0;
+  const have=new Set(dst.words.map(w=>dkey(w.en))),mv=[];let dup=0;
   src.words.forEach(w=>{
     if(!selIds.has(w.id)||w.arch)return;
-    if(have.has(fold(w.en))){dup++;return;}
-    have.add(fold(w.en));mv.push(w);
+    if(have.has(dkey(w.en))){dup++;return;}
+    have.add(dkey(w.en));mv.push(w);
   });
   mv.forEach(w=>touch(w));
   const gone=new Set(mv);
@@ -5892,7 +5909,7 @@ async function famOf(en){
   return out.slice(0,10);
 }
 const POSL={n:'n.',v:'v.',a:'a.',r:'r.'};
-function haveWords(){const h=new Set();S.sets.forEach(s=>s.words.forEach(w=>h.add(fold(w.en))));return h;}
+function haveWords(){const h=new Set();S.sets.forEach(s=>s.words.forEach(w=>h.add(dkey(w.en))));return h;}
 function famHtml(list,sel,onclick,haveSet){
   if(!list.length)return '';
   const have=haveSet||haveWords();
@@ -7560,7 +7577,7 @@ const SFX=[['ies','y'],['ied','y'],['ing',''],['ing','e'],['ed',''],['ed','e'],[
 function knownMap(lang){
   const m=new Map();
   S.sets.forEach(s=>{if(setLangOf(s)!==lang)return;s.words.forEach(w=>{
-    const k=fold(String(w.en||'').replace(/^to\s+/i,''));if(!k||/\s/.test(k))return;
+    const k=dkey(String(w.en||'').replace(/^to\s+/i,''));if(!k||/\s/.test(k))return;
     const v=w.arch?2:1;if(!m.has(k)||m.get(k)>v)m.set(k,v);});});
   return m;
 }
@@ -7570,8 +7587,8 @@ function knownOf(f,m){
   return 0;
 }
 function findDup(lang,en){
-  const k=fold(String(en).replace(/^to\s+/i,''));
-  for(const s of S.sets){if(setLangOf(s)!==lang)continue;for(const w of s.words)if(fold(String(w.en).replace(/^to\s+/i,''))===k)return{w,s};}
+  const k=dkey(String(en).replace(/^to\s+/i,''));
+  for(const s of S.sets){if(setLangOf(s)!==lang)continue;for(const w of s.words)if(dkey(String(w.en).replace(/^to\s+/i,''))===k)return{w,s};}
   return null;
 }
 const fmtDay=ts=>new Date(ts).toLocaleDateString(uiEn()?'en':'ru',{day:'numeric',month:'short'});
@@ -8343,8 +8360,8 @@ function asgLearn(id){
   const map=(S.asgSets&&typeof S.asgSets==='object')?S.asgSets:(S.asgSets={});
   let set=S.sets.find(z=>z.id===map[id]);
   if(!set){set={id:uid(),name:a.title||t('Assignment'),lang:a.lang,words:[],upd:Date.now(),synced:false};S.sets.push(set);map[id]=set.id;}
-  const have=new Set(set.words.map(w=>fold(w.en)));
-  const mine=a.words.filter(w=>w.en&&!have.has(fold(w.en))&&!findDup(set.lang,w.en));
+  const have=new Set(set.words.map(w=>dkey(w.en)));
+  const mine=a.words.filter(w=>w.en&&!have.has(dkey(w.en))&&!findDup(set.lang,w.en));
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—','');nw.pos=posNow(i,mine.length);return nw;});
   set.words.unshift(...rows);set.upd=Date.now();set.synced=false;
   S.settings.lastSet=set.id;save();
@@ -8605,7 +8622,7 @@ const libMine=()=>libOk()?LIBX.list.filter(x=>libTeacher()&&x.teacher_id===AUTH.
 const libFromTeacher=()=>libOk()?LIBX.list.filter(x=>x.teacher_id!==AUTH.user.id&&examSeen(x)):[];
 function libSubsOf(id){return LIBX.subs.filter(s=>s.lib_id===id).length;}
 function libLocal(x){const sub=(S.libSubs||{})[x.id];return sub?{sub,set:S.sets.find(s=>s.id===sub.setId)||null}:{sub:null,set:null};}
-function libNewWords(x,set){const have=new Set(set.words.map(w=>fold(w.en)));return x.words.filter(w=>w.en&&!have.has(fold(w.en)));}
+function libNewWords(x,set){const have=new Set(set.words.map(w=>dkey(w.en)));return x.words.filter(w=>w.en&&!have.has(dkey(w.en)));}
 /* sets from the teacher that changed since the student added them */
 function libUpdates(){
   let n=0;
@@ -8995,8 +9012,8 @@ function libAdd(){
   const x=LV&&LV.set;if(!x)return;
   let {sub,set}=libLocal(x);
   if(!set){set={id:uid(),name:libTitle(x),lang:x.lang||'en',words:[],upd:Date.now(),synced:false};S.sets.push(set);}
-  const have=new Set(set.words.map(w=>fold(w.en)));
-  const fresh=x.words.filter(w=>w.en&&!have.has(fold(w.en)));
+  const have=new Set(set.words.map(w=>dkey(w.en)));
+  const fresh=x.words.filter(w=>w.en&&!have.has(dkey(w.en)));
   const mine=[],dupes=[];
   fresh.forEach(w=>{(findDup(set.lang,w.en)?dupes:mine).push(w);});
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—',w.ex||'');nw.pos=posNow(i,mine.length);return nw;});
@@ -9110,8 +9127,8 @@ function lePaste(){
   const sv=[impCard,impTerm];impCard='line';impTerm='auto';
   let rows;try{rows=txt.split(/\r?\n/).map(splitPair).filter(Boolean);}finally{impCard=sv[0];impTerm=sv[1];}
   if(!rows.length){$('#lePErr').textContent=t('Nothing to add');return;}
-  const have=new Set(LE.words.map(w=>fold(w.en)));let skip=0;
-  const fresh=rows.filter(r=>{const k=fold(r.en);if(have.has(k)){skip++;return false;}have.add(k);return true;});
+  const have=new Set(LE.words.map(w=>dkey(w.en)));let skip=0;
+  const fresh=rows.filter(r=>{const k=dkey(r.en);if(have.has(k)){skip++;return false;}have.add(k);return true;});
   LE.words=LE.words.filter(w=>w.en.trim()||w.ru.trim()).concat(fresh.map(r=>({en:r.en,ru:r.ru,ex:''})));
   if(!LE.words.length)LE.words.push({en:'',ru:'',ex:''});
   LE.dirty=true;closeSheet();leRows();toast(t('Added')+': '+fresh.length+(skip?' · '+t('already there')+': '+skip:''));
@@ -9121,7 +9138,7 @@ async function leSave(){
   const err=$('#leErr'),btn=$('#leGo');if(err)err.textContent='';
   const title=LE.title.trim();if(!title){err.textContent=t('Enter a name');return;}
   const seen=new Set(),words=[];
-  LE.words.forEach(w=>{const en=w.en.trim();if(!en)return;const k=fold(en);if(seen.has(k))return;seen.add(k);words.push({en,ru:w.ru.trim(),ex:w.ex||''});});
+  LE.words.forEach(w=>{const en=w.en.trim();if(!en)return;const k=dkey(en);if(seen.has(k))return;seen.add(k);words.push({en,ru:w.ru.trim(),ex:w.ex||''});});
   if(!words.length){err.textContent=t('No words');return;}
   const row={title,descr:LE.descr.trim(),level:LE.level,lang:LE.lang,status:LE.status,words,updated_at:new Date().toISOString()};
   if(LE.id&&JSON.stringify(words)!==LE.orig)row.version=(LE.ver||1)+1;
@@ -10270,7 +10287,7 @@ async function tVtAddSheet(sid){
   sheet(`<h2>${t('Words from the test')}</h2>${skel(2)}`);
   const c=await tVtWords(sid).catch(()=>({sets:[],words:[]}));
   const sets=(c.sets||[]).filter(x=>!x.deleted&&x.name!==ARCH_NAME&&(x.lang||DEF_LANG)==='en');
-  const have=new Set((c.words||[]).filter(w=>!w.deleted).map(w=>fold(w.en)));
+  const have=new Set((c.words||[]).filter(w=>!w.deleted).map(w=>dkey(w.en)));
   const rows=k.map((x,i)=>{const dup=have.has(fold(x[0]));return `<label class="it${dup?' dup':''}"><input type="checkbox" class="tvc" data-i="${i}" ${dup?'disabled':'checked'}><span><b>${esc(x[0])}</b><small>${dup?t('Already in the dictionary'):esc(x[1])}</small></span></label>`;}).join('');
   const n=k.filter(x=>!have.has(fold(x[0]))).length;
   sheet(`<h2>${t('Words from the test')}</h2>

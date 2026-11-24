@@ -146,6 +146,15 @@ await check('дубликаты: можно выбрать, какой экзе�
   const left = S.sets[0].words.filter(w => w.en === 'reliable');
   assert(left.length === 1 && left[0].id === d.id, 'остался не выбранный экземпляр');
 }, SEED.toString()));
+await check('дубликаты: «to recognise» и «recognize» — одно слово', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  S.sets[0].words.push(newWord('to recognise', 'распознавать', ''), newWord('recognize', 'признать', ''), newWord('colour', 'цвет', ''), newWord('color', 'цвет', ''), newWord('four', 'четыре', ''), newWord('for', 'для', '')); save();
+  go('set', { id: 's1' }); await sleep(100);
+  const gs = dupGroups('s1');
+  assert(gs.length === 2, 'ожидались 2 группы дубликатов (recognise, colour), а ' + gs.length);
+  assert(!gs.some(g => g[0].w.en === 'four' || g[0].w.en === 'for'), 'four и for — разные слова');
+  assert(dkey('analyse') === dkey('to Analyze'), 'analyse и analyze должны совпадать');
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */
