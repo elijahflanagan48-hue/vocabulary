@@ -173,6 +173,18 @@ await check('после теста по заданию слова можно д�
   asgAddDo(d.id); await sleep(50);
   assert(d.words.length === 4, 'дубликат recognize не должен добавляться: ' + d.words.length);
 }, SEED.toString()));
+await check('кнопка идей: появляется для вошедшего, форма проверяет текст', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  AUTH.user = { id: 'u1', email: 'a@b.c' }; render(); await sleep(100);
+  const b = document.getElementById('fbBtn');
+  assert(b && !b.classList.contains('off'), 'нет кнопки идей для вошедшего');
+  AUTH.user = null; render(); await sleep(50);
+  assert(document.getElementById('fbBtn').classList.contains('off'), 'кнопка должна скрываться без входа');
+  AUTH.user = { id: 'u1', email: 'a@b.c' }; fbOpen(); await sleep(100);
+  assert(document.getElementById('fbText'), 'форма не открылась');
+  fbKind('problem'); assert(FB.kind === 'problem' && document.querySelector('#fbKind .on').textContent.length, 'тип не переключился');
+  await fbSend(); assert(document.getElementById('fbErr').textContent.length, 'пустой текст должен давать подсказку');
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */
