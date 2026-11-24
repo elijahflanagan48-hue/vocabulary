@@ -155,6 +155,24 @@ await check('дубликаты: «to recognise» и «recognize» — одно 
   assert(!gs.some(g => g[0].w.en === 'four' || g[0].w.en === 'for'), 'four и for — разные слова');
   assert(dkey('analyse') === dkey('to Analyze'), 'analyse и analyze должны совпадать');
 }, SEED.toString()));
+await check('после теста по заданию слова можно добавить в свой список', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  const a = { id: 'a1', title: 'Task 1', lang: 'en', pct: 80, words: [{ en: 'reliable', ru: 'надёжный' }, { en: 'to recognise', ru: 'узнавать' }, { en: 'steady', ru: 'устойчивый' }] };
+  window._asgAdd = { lang: 'en', title: 'Task 1', all: a.words, wrong: [{ en: 'steady', ru: 'устойчивый' }] };
+  asgAddSheet(); await sleep(100);
+  assert(document.querySelector('input[name="asgsc"][value="wrong"]'), 'нет выбора «только ошибки»');
+  const n0 = S.sets.length;
+  document.querySelector('input[name="asgsc"][value="all"]').checked = true;
+  document.getElementById('mvNm').value = 'Мои из задания';
+  asgAddNew(); await sleep(100);
+  const d = S.sets.find(x => x.name === 'Мои из задания');
+  assert(S.sets.length === n0 + 1 && d && d.words.length === 3, 'новый список с 3 словами не создался');
+  window._asgAdd.all = [{ en: 'recognize', ru: 'x' }, { en: 'new', ru: 'новый' }];
+  asgAddSheet(); await sleep(50);
+  document.querySelector('input[name="asgsc"][value="all"]').checked = true;
+  asgAddDo(d.id); await sleep(50);
+  assert(d.words.length === 4, 'дубликат recognize не должен добавляться: ' + d.words.length);
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */
