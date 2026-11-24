@@ -134,6 +134,18 @@ await check('выделение: номера по одному, диапазо�
   rangeEnter(); await sleep(150);
   assert(selMode && selIds.size === 4, 'полоса диапазона открывает то же выделение');
 }, SEED.toString()));
+await check('дубликаты: можно выбрать, какой экземпляр оставить', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  const d = newWord('reliable', 'надёжный друг', ''); S.sets[0].words.push(d); save();
+  go('set', { id: 's1' }); await sleep(100);
+  dupSheet(null, 's1'); await sleep(150);
+  assert(document.querySelectorAll('#dg0 .item').length === 2, 'нет выбора копий');
+  dupPick(0, 1); await sleep(50);
+  assert(document.querySelector('#dg0 .item.pick .en').textContent.includes('надёжный друг'), 'выбор не переключился');
+  dupDelete(); await sleep(150);
+  const left = S.sets[0].words.filter(w => w.en === 'reliable');
+  assert(left.length === 1 && left[0].id === d.id, 'остался не выбранный экземпляр');
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */
