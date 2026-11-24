@@ -116,22 +116,23 @@ await check('«Учить»: если часть слов усвоена, мож
   all.click(); await sleep(300);
   assert(/\/8/.test(txt()), 'в занятии не все 8 слов: ' + txt().slice(0, 80));
 }, SEED.toString()));
-await check('выделение: один инструмент — номера, диапазон, «Заниматься выбранными»', async pg => pg.evaluate(async (seed) => {
+await check('выделение: номера по одному, диапазон по двум номерам, «Заниматься выбранными»', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   go('set', { id: 's1' }); await sleep(100);
-  document.querySelector('.numx[data-rn="2"]').click(); await sleep(150);
-  assert(selMode && selIds.size === 1, 'первый тап по номеру не включил выделение');
-  document.querySelector('.numx[data-rn="4"]').click(); await sleep(150);
-  assert(selIds.size === 2, 'второй тап по номеру должен добавлять слово');
-  rngSheet(); await sleep(100); rpStart(); await sleep(50);
-  document.querySelector('.numx[data-rn="5"]').click(); await sleep(100);
-  document.querySelector('.numx[data-rn="7"]').click(); await sleep(150);
-  assert(selIds.size === 5, 'диапазон 5–7 + 2 и 4 должен дать 5 слов, а дал ' + selIds.size);
+  const num = n => document.querySelector('.numx[data-rn="' + n + '"]');
+  num(2).click(); await sleep(150);
+  assert(selMode && selRng && selIds.size === 1 && selAnchor === 2, 'первый тап по номеру: выделение + начало диапазона');
+  num(5).click(); await sleep(150);
+  assert(selIds.size === 4 && selAnchor == null, 'тап по концу диапазона 2–5 должен дать 4 слова, а дал ' + selIds.size);
+  selSetRng(false); await sleep(100);
+  num(8).click(); await sleep(150);
+  assert(selIds.size === 5, 'в режиме «По одному» номер добавляет слово');
+  num(8).click(); await sleep(150);
+  assert(selIds.size === 4, 'повторный тап снимает слово');
   selPractice(); await sleep(200);
-  assert(!selMode && setRange && setRange.ids && setRange.ids.size === 5, 'занятие по выбранным не задалось');
-  assert(viewPool().length === 5, 'в пуле должно быть 5 слов, а ' + viewPool().length);
+  assert(!selMode && setRange && setRange.ids && setRange.ids.size === 4 && viewPool().length === 4, 'занятие по выбранным не задалось');
   rangeEnter(); await sleep(150);
-  assert(selMode && selIds.size === 5, 'полоса диапазона должна открывать то же выделение с текущими словами');
+  assert(selMode && selIds.size === 4, 'полоса диапазона открывает то же выделение');
 }, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
