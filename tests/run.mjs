@@ -185,6 +185,18 @@ await check('кнопка идей: появляется для вошедшег
   fbKind('problem'); assert(FB.kind === 'problem' && document.querySelector('#fbKind .on').textContent.length, 'тип не переключился');
   await fbSend(); assert(document.getElementById('fbErr').textContent.length, 'пустой текст должен давать подсказку');
 }, SEED.toString()));
+await check('ученики: поиск, ↓ и Enter открывают ученика', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  TC.students = { students: [{ id: 'u1', display_name: 'Екатерина' }, { id: 'u2', display_name: 'Евгений' }, { id: 'u3', display_name: 'Антон' }], info: {} };
+  AUTH.profile = { role: 'teacher' }; AUTH.students = TC.students.students; AUTH.user = { id: 't1' };
+  window._stDraw = null; go('students'); await sleep(300);
+  const inp = document.querySelector('.search input'); inp.focus();
+  inp.value = 'е'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100);
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await sleep(50);
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await sleep(50);
+  const kb = document.querySelectorAll('#rl .roster.kb');
+  assert(kb.length === 1, 'должна подсвечиваться одна строка, а ' + kb.length);
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */

@@ -296,6 +296,7 @@ body:has(.markbar){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .roster{display:flex;align-items:center;gap:13px;background:var(--surf);box-shadow:var(--sh-sm);border:1px solid var(--line);border-radius:15px;padding:13px 15px;margin-bottom:9px}
 .roster{transition:transform .3s cubic-bezier(.33,1,.68,1),background-color .18s ease}
 .roster:active{transform:scale(.995);transition-duration:.12s}
+.roster.kb{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft),var(--sh-sm);background:var(--pri-soft)}
 .roster .av{width:40px;height:40px;border-radius:12px;background:var(--pri-soft);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
 .roster .t{flex:1;min-width:0}
 .roster .nm{font-weight:700;font-size:16px}
@@ -2847,7 +2848,23 @@ async function unlinkStudent(sid,name){
   }catch(e){toast(t('Couldn’t remove — run the unlink SQL in Supabase first.'));}
 }
 let stEdit=false;
-function stSearch(v){LQ=v;if(window._stDraw&&TC.students)paint($('#rl'),window._stDraw(TC.students),false);}
+/* keyboard in the students search: ↓ / ↑ move along the found students, Enter opens the highlighted one (or the only one found) */
+let stKb=-1;
+function stKbMove(d){
+  const rows=[...document.querySelectorAll('#rl .roster')];if(!rows.length)return;
+  stKb=stKb<0?(d>0?0:rows.length-1):(stKb+d+rows.length)%rows.length;
+  rows.forEach((r,i)=>r.classList.toggle('kb',i===stKb));
+  rows[stKb].scrollIntoView({block:'nearest'});
+}
+document.addEventListener('keydown',ev=>{
+  if(view.name!=='students'||!ev.target.closest||!ev.target.closest('.search'))return;
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();stKbMove(ev.key==='ArrowDown'?1:-1);}
+  else if(ev.key==='Enter'){
+    const rows=[...document.querySelectorAll('#rl .roster')],r=rows[stKb]||(rows.length===1?rows[0]:null);
+    if(r){ev.preventDefault();r.click();}
+  }
+});
+function stSearch(v){stKb=-1;LQ=v;if(window._stDraw&&TC.students)paint($('#rl'),window._stDraw(TC.students),false);}
 function toggleStEdit(){stEdit=!stEdit;render();}
 async function tSaveName(){
   const v=(($('#nmIn')||{}).value||'').trim().replace(/\s+/g,' ');
