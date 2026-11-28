@@ -1,6 +1,6 @@
-const CACHE = 'vocab-v191';
+const CACHE = 'vocab-v192';
 const LC_CACHE = 'noeon-lc-v1';
-const FILES = ['./', './index.html', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
+const FILES = ['./', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
   './lib/lc-core.js?v=3', './lib/lc-ui.js?v=3', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
 const OCR_CACHE = 'noeon-ocr-v1';
 const EXTERNAL = [];
@@ -10,7 +10,8 @@ const WAIT_MS = 3000;
 /* the page itself: opened from the saved copy AT ONCE (no waiting for the network, which was what made starting slow),
    and refreshed quietly in the background. A new release also brings a new cache (see CACHE), so the saved copy
    is always the latest one the phone has already downloaded. When a newer page arrives, the open app is told. */
-const SHELL = './index.html';
+/* the page is kept under './' (not './index.html'): some hosts (Cloudflare Pages) redirect /index.html to /, and a saved redirected answer cannot open a page */
+const SHELL = './';
 function tellClients() {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then(list => list.forEach(c => c.postMessage({ type: 'noeon-update' }))).catch(() => {});
@@ -137,7 +138,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(new Promise(resolve => {
     let done = false;
     const give = r => { if (!done && r) { done = true; resolve(r); } };
-    const fallback = () => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : null));
+    const fallback = () => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match(SHELL) : null));
     const timer = setTimeout(() => fallback().then(give), WAIT_MS);
     net.then(res => {
       clearTimeout(timer);
@@ -167,6 +168,6 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list.find(x => x.url.indexOf(self.registration.scope) === 0);
     if (c) { c.postMessage({ type: 'noeon-go', go }); return c.focus(); }
-    return self.clients.openWindow(self.registration.scope + 'index.html?go=' + encodeURIComponent(go));
+    return self.clients.openWindow(self.registration.scope + '?go=' + encodeURIComponent(go));
   }));
 });
