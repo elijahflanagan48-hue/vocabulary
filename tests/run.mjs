@@ -197,6 +197,12 @@ await check('ученики: поиск, ↓ и Enter открывают уче�
   const kb = document.querySelectorAll('#rl .roster.kb');
   assert(kb.length === 1, 'должна подсвечиваться одна строка, а ' + kb.length);
 }, SEED.toString()));
+await check('тренировка трудных слов: заголовок не подсказывает ответ', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  const w = S.sets[0].words[0]; w.ok = 0; w.bad = 6; save();
+  const f = String(bossRun);
+  assert(!/studyTop\(w\.en/.test(f), 'в заголовке тренировки снова стоит слово w.en');
+}, SEED.toString()));
 await check('«В предложении»: первый вопрос сразу, даже если сеть молчит', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   /* words without their own example: only the built-in bank can help; the network never answers */

@@ -9951,7 +9951,7 @@ function bossRun(lg){
     const lg2=langOf(w),qs=[mkQ(pool,w,'mc','en2ru'),mkQ(pool,w,'type','ru2en'),{dict:1}];let k=0;
     const step=()=>{
       if(k>=qs.length){wi++;return screen();}
-      app.innerHTML=studyTop(w.en,(wi+k/qs.length)/L.length*100,(wi+1)+'/'+L.length);
+      app.innerHTML=studyTop(t('Bosses'),(wi+k/qs.length)/L.length*100,(wi+1)+'/'+L.length);
       const q=qs[k];
       if(q.dict)return dictOne(w,()=>{k++;step();});
       renderQ($('#qb'),q,{feedback:true,onDone:ok=>{award(w,ok);save();k++;step();}});
