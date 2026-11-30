@@ -475,6 +475,35 @@ await check('учитель: экраны ученика, вредный тек�
   assert(!window.__x && !document.querySelector('img[src="x"]'), 'вредный текст выполнился (XSS)');
 }, [SEED.toString(), FAKE.toString()]));
 
+await check('слова без списка при возврате из Архива не пропадают — список выбирается', async pg => pg.evaluate(async seed => {
+  eval('(' + seed + ')()');
+  const h = holderFor('en');
+  const a = Object.assign(newWord('orphan', 'сирота', ''), { arch: true, box: 3 }), b = Object.assign(newWord('stray', 'бродячий', ''), { arch: true, box: 3 });
+  h.words.push(a, b); save();
+  /* several words at once */
+  selIds.clear(); selIds.add(a.id); selIds.add(b.id);
+  bulkArch(false);
+  assert(document.querySelector('#scrim'), 'список для возврата не предложен');
+  assert(h.words.length === 2 && h.words.every(w => w.arch), 'слова тронуты до выбора');
+  rbDo('s1');
+  const u1 = S.sets.find(x => x.id === 's1');
+  assert(!h.words.length, 'слова остались в скрытом хранилище');
+  assert(['orphan', 'stray'].every(en => u1.words.some(w => w.en === en && !w.arch)), 'слова не оказались в выбранном списке');
+  /* one word, into a brand-new list */
+  const c = Object.assign(newWord('lone', 'одинокий', ''), { arch: true, box: 3 });
+  holderFor('en').words.push(c); save();
+  toggleArch(c.id);
+  assert(document.querySelector('#scrim'), 'для одного слова список не предложен');
+  document.querySelector('#mvNm').value = 'Новый'; rbNew();
+  const nl = S.sets.find(x => x.name === 'Новый');
+  assert(nl && nl.words.some(w => w.en === 'lone' && !w.arch), 'слово не попало в новый список');
+  /* a word that still has its list simply goes back there, no question asked */
+  const d = u1.words.find(w => w.en === 'orphan'); d.arch = true; save();
+  toggleArch(d.id);
+  assert(!d.arch && u1.words.includes(d), 'слово со своим списком вернулось не туда');
+  return 'ok';
+}, SEED.toString()));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
