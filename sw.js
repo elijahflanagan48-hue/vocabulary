@@ -1,4 +1,4 @@
-const CACHE = 'vocab-v195';
+const CACHE = 'vocab-v196';
 const LC_CACHE = 'noeon-lc-v1';
 const FILES = ['./', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
   './lib/lc-core.js?v=3', './lib/lc-ui.js?v=3', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];

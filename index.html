@@ -2720,7 +2720,8 @@ async function cloudDeleteSet(s){
   if(!cloudEnabled())return;
   try{
     const t=new Date().toISOString();
-    await sb.from('words').update({deleted:true,updated_at:t}).eq('set_id',s.id);
+    /* learned (Archive) words are being moved to the holder, so they are not retired with the list */
+    await sb.from('words').update({deleted:true,updated_at:t}).eq('set_id',s.id).neq('arch',true);
     await sb.from('sets').update({deleted:true,updated_at:t}).eq('id',s.id);
   }catch(e){}
 }
@@ -5028,6 +5029,7 @@ async function delSet(){
   const gone=s;S.sets=S.sets.filter(x=>x!==s);
   closeSheet();go('home');
   await cloudDeleteSet(gone);      /* first the old rows are retired, then the moved words are re-filed */
+  keep.forEach(touch);             /* …and stamped after the retirement, so a late clock or a slow push can never lose them */
   save();
 }
 
