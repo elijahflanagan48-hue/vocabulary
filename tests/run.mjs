@@ -504,6 +504,19 @@ await check('слова без списка при возврате из Арх�
   return 'ok';
 }, SEED.toString()));
 
+await check('тема «Система» следует настройке устройства', async pg => {
+  await pg.emulateMedia({ colorScheme: 'dark' });
+  await pg.evaluate(() => { setTheme('system'); });
+  const d1 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 3000 }).catch(() => {});
+  const d2 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  await pg.evaluate(() => setTheme('dark'));
+  await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForTimeout(100);
+  const d3 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  if (d1 !== 'dark' || d2 !== 'light' || d3 !== 'dark') throw new Error(`ожидалось dark/light/dark, получено ${d1}/${d2}/${d3}`);
+  return 'ok';
+});
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
