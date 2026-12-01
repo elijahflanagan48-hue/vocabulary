@@ -520,6 +520,7 @@ textarea.inp{resize:vertical;line-height:1.5;min-height:120px;font-size:15px}
 .hero-ic{width:62px;height:62px;margin:0 auto;border-radius:20px;background:var(--pri-soft);color:var(--pri);
   display:flex;align-items:center;justify-content:center;animation:pop .34s ease-out both}
 @keyframes pop{0%{transform:scale(.94);opacity:0}100%{transform:scale(1);opacity:1}}
+#app.soft *,#app.soft *::before,#app.soft *::after{animation:none!important}
 @keyframes viewin{from{opacity:.4}to{opacity:1}}
 .viewin{animation:viewin .22s ease-out}
 /* top loading pill: slides down from above, never replaces content */
@@ -3225,6 +3226,7 @@ let softMode=false;
   Object.defineProperty(app,'innerHTML',{configurable:true,get(){return d.get.call(this);},set(v){
     if(softMode&&v===this._last)return;
     this._last=v;
+    this.classList.toggle('soft',softMode);      /* a quiet redraw must not replay the "items fly in" animations */
     const y=softMode?window.scrollY:null;
     if(softMode)this.style.minHeight=this.offsetHeight+'px';
     d.set.call(this,v);
@@ -3984,13 +3986,18 @@ const stuSeen=s=>{const st=(s&&s.stats)||{};return Math.max(+st.seen||0,+st.upd|
 /* teacher screens keep what they last showed and refresh it quietly */
 const TC={students:null,owner:{}};
 let _tl=0;
+let _tlT=0;
 function topLoad(on){
   _tl=Math.max(0,_tl+(on?1:-1));
   let b=$('#tload');
   if(_tl>0){
-    if(!b){b=document.createElement('div');b.id='tload';b.innerHTML='<i></i>'+t('Loading…');document.body.appendChild(b);void b.offsetWidth;}
-    b.classList.add('on');
-  }else if(b){b.classList.remove('on');setTimeout(()=>{if(!_tl&&b.parentNode)b.remove();},450);}
+    /* a quick background refresh must not flash the strip: it appears only if the wait is really noticeable */
+    if(!b&&!_tlT)_tlT=setTimeout(()=>{_tlT=0;if(_tl<=0||$('#tload'))return;const n=document.createElement('div');n.id='tload';n.innerHTML='<i></i>'+t('Loading…');document.body.appendChild(n);void n.offsetWidth;n.classList.add('on');},900);
+    else if(b)b.classList.add('on');
+  }else{
+    clearTimeout(_tlT);_tlT=0;
+    if(b){b.classList.remove('on');setTimeout(()=>{if(!_tl&&b.parentNode)b.remove();},450);}
+  }
 }
 const skel=n=>Array.from({length:n},()=>'<div class="skel"></div>').join('');
 function paint(el,html,anim){
@@ -10621,7 +10628,6 @@ function updBanner(){
 function updNow(){                                         /* a release has just become active */
   UPD_READY=true;
   if(document.visibilityState==='hidden'){if(updSafe())updApply();return;}
-  if(Date.now()-UPD_LAST>4000&&Date.now()-UPD_SHOWN<4000&&updSafe()){updApply();return;}   /* just opened, nothing touched yet */
   /* otherwise: applied when the app is put away, or the banner appears once the exercise is over */
 }
 function updCheck(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});}catch(e){}}

@@ -274,7 +274,7 @@ await check('обновление: применяется само только 
   go('today'); await sleep(50);
   assert(updSafe(), 'главный экран должен считаться безопасным');
   UPD_SHOWN = Date.now(); UPD_LAST = 0; updNow();
-  assert(applied === 1, 'сразу после открытия обновление не применилось');
+  assert(applied === 0, 'на глазах у ученика (сразу после открытия) приложение не должно перезагружаться');
   /* in the middle of an exercise: never */
   go('set', { id: 's1' }); await sleep(50); launchMode('set', 's1', 'learn'); await sleep(200);
   assert(!updSafe(), 'упражнение считается безопасным');
