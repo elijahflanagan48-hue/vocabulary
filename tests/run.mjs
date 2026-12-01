@@ -517,6 +517,26 @@ await check('тема «Система» следует настройке ус�
   return 'ok';
 });
 
+await check('ошибка в тесте снимает одно деление у выученного слова', async pg => pg.evaluate(async seed => {
+  eval('(' + seed + ')()');
+  const L = S.sets[0].words, a = L[0], b = L[1];
+  a.arch = true; a.box = 3; a.rep = 3; a.due = Date.now() + 9 * 864e5;
+  b.arch = true; b.box = 3; b.rep = 3; b.due = Date.now() + 9 * 864e5;
+  S.settings.sr = Object.assign({}, S.settings.sr, { algo: 'plan', on: true, onFail: 'relearn' });
+  awardTest(a, false);
+  assert(a.arch && a.rep === 2, 'после ошибки шаг не снят или слово ушло из Архива: ' + a.rep + ' ' + a.arch);
+  assert(a.due <= Date.now() + 864e5 + 1000, 'повторение не стало завтрашним');
+  awardTest(b, true);
+  assert(b.rep === 3 && b.arch, 'верный ответ в тесте не должен менять шаг');
+  const c = L[2]; c.box = 1; awardTest(c, false);
+  assert(!c.arch && (c.rep || 0) === 0, 'слово из списка не должно получать шаг Архива');
+  S.settings.sr = Object.assign({}, S.settings.sr, { algo: 'fsrs' });
+  const f = L[3]; f.arch = true; f.box = 3; srStart(f); f.rep = 4; const s0 = f.fs;
+  awardTest(f, false);
+  assert(f.arch && f.rep === 3 && f.fs <= s0, 'FSRS: шаг не снят');
+  return 'ok';
+}, SEED.toString()));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
