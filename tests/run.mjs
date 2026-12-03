@@ -332,6 +332,48 @@ await check('задания по словообразованию: назнач�
   return log[2];
 }));
 
+await check('задания Multiple choice (ЕГЭ): назначить, пройти тексты, сдать', async pg => pg.evaluate(async () => {
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));const log=[];
+  AUTH.user={id:'11111111-1111-1111-1111-111111111111'};AUTH.profile={id:AUTH.user.id,role:'teacher',display_name:'T'};
+  const SID='22222222-2222-2222-2222-222222222222';
+  const doneT={};[1,2,3].forEach(i=>{doneT[i]={ts:1000+i,id:'x'+i,a:[0,0,0,0,0,0,0],mask:0};});
+  AUTH.students=[{id:SID,display_name:'Ученик',stats:{lc:{v:2,t:doneT}}}];
+  let rows=null;window.ensureAuth=async()=>true;
+  sb={from:()=>({insert:async r=>{rows=r;return{error:null}},select(){return this},eq(){return this},order(){return Promise.resolve({data:[],error:null})}})};
+  await asgSheet(SID);await sleep(100);
+  asgKind('lc');await sleep(50);
+  if($('#asgLvW').style.display!=='none')throw new Error('выбор уровня виден у Multiple choice');
+  log.push('title='+$('#asgT').value,'pct='+$('#asgP').value);
+  $('#asgN').value=3;asgWfTitle();$('#asgD').value=asgYMD(Date.now()+3*DAY);
+  await asgCreate(SID);await sleep(500);
+  if(!rows)throw new Error('задание не создалось');
+  const r0=rows[0];
+  if(r0.kind!=='lc'||r0.meta.texts.length!==3)throw new Error('не то задание: '+JSON.stringify(r0));
+  if(r0.meta.texts.some(i=>[1,2,3].includes(i)))throw new Error('выбран уже пройденный текст');
+  AUTH.profile={id:SID,role:'student',display_name:'S'};AUTH.user={id:SID};
+  const a=asgNorm(Object.assign({id:'44444444-4444-4444-4444-444444444444',created_at:new Date().toISOString()},r0));
+  if(!a||a.kind!=='lc')throw new Error('задание не прочиталось');
+  ASG.list=[a];ASG.uid=SID;
+  go('asg',{id:a.id});await sleep(500);
+  if(!/Текст 1/.test(document.querySelector('#app').innerText))throw new Error('в задании нет списка текстов: '+document.querySelector('#app').innerText.slice(0,200));
+  const D=await LC.load();
+  for(const [k,i] of a.meta.texts.entries()){
+    await asgLcOpen(a.id,i);await sleep(250);
+    if(view.name!=='lctask'||view.asg!==a.id)throw new Error('текст не открылся из задания');
+    const x=D.texts.find(z=>+z.id===i);
+    x.gaps.forEach((g,j)=>LC.choose(j,(k===0&&j===0)?(g.a+1)%4:g.a));
+    LC.submit();await sleep(250);
+    if(view.name!=='lcreview'||view.asg!==a.id)throw new Error('после проверки нет возврата к заданию');
+    if(!/К заданию/.test(document.querySelector('#app').innerText))throw new Error('нет кнопки «К заданию»');
+    go('asg',{id:a.id});await sleep(150);
+  }
+  const R=asgRes()[a.id];
+  if(!R||!R.d)throw new Error('задание не засчитано: '+JSON.stringify(R));
+  if(Object.keys(R.t).length!==3)throw new Error('результаты по текстам: '+JSON.stringify(R.t));
+  if(!/Сдано 9\d%/.test(asgStuLine(a,R).tx))throw new Error('учитель не видит результат: '+asgStuLine(a,R).tx);
+  return log[0];
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;
