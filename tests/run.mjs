@@ -116,6 +116,18 @@ await check('«Учить»: если часть слов усвоена, мож
   all.click(); await sleep(300);
   assert(/\/8/.test(txt()), 'в занятии не все 8 слов: ' + txt().slice(0, 80));
 }, SEED.toString()));
+await check('«Учить»: слово засчитывается, только если его написали', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  go('set', { id: 's1' }); await sleep(50); launchMode('set', 's1', 'learn'); await sleep(300);
+  const bs = [...document.querySelectorAll('button')];
+  bs.find(b => /\(8\)/.test(b.textContent)).click(); await sleep(300);
+  for (let k = 0; k < 3; k++) {
+    assert(document.querySelector('#ta'), 'в «Учить» нужно писать слово, а показан выбор: ' + txt().slice(0, 80));
+    break;
+  }
+  assert(!/mastered 1\//.test(txt()), 'слово засчитано без написания');
+}, SEED.toString()));
+
 await check('выделение: номера по одному, диапазон по двум номерам, «Заниматься выбранными»', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   go('set', { id: 's1' }); await sleep(100);

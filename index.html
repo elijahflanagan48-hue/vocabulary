@@ -6572,7 +6572,9 @@ function startLearn(review,all){
   function next(){
     if(doneN()>=N)return finish();
     if(!queue.length)queue=shuffle(session.filter(w=>!isDone(w)));
-    const w=queue.shift();const L=lvl(w);const kind=L<=1?'mc':'type';const dir=L===0?'en2ru':'ru2en';
+    const w=queue.shift();const L=lvl(w);
+    /* a word counts as learned only when it has been WRITTEN correctly — new or already mastered alike (v199) */
+    const kind=(practice||L>=2)?'type':'mc';const dir=(practice||L>0)?'ru2en':'en2ru';
     app.innerHTML=studyTop(t('Learn'),progress()*100,t('mastered')+' '+doneN()+'/'+N);
     const q=mkQ(pool,w,kind,dir);
     pulse($('#qb'));
@@ -6580,7 +6582,7 @@ function startLearn(review,all){
       const before=lvl(w);
       if(review){B[w.id]=ok?Math.min(3,before+1):Math.max(0,before-1);}
       else{award(w,ok);save();}
-      if(ok&&practice)okSet.add(w.id);
+      if(ok&&practice&&q.type==='type')okSet.add(w.id);
       if(isDone(w)){}
       else if(ok)queue.splice(Math.min(queue.length,3+(Math.random()*3|0)),0,w);
       else queue.splice(Math.min(queue.length,2),0,w);
