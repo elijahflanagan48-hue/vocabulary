@@ -1,7 +1,7 @@
-const CACHE = 'vocab-v200';
+const CACHE = 'vocab-v201';
 const LC_CACHE = 'noeon-lc-v1';
 const FILES = ['./', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
-  './lib/lc-core.js?v=3', './lib/lc-ui.js?v=4', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
+  './lib/lc-core.js?v=3', './lib/lc-ui.js?v=5', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
 const OCR_CACHE = 'noeon-ocr-v1';
 const EXTERNAL = [];
 /* how long the app waits for the network before opening the saved copy (files other than the page itself) */

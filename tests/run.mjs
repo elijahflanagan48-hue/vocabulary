@@ -412,6 +412,25 @@ await check('задания Multiple choice (ЕГЭ): назначить, про
   return log[0];
 }));
 
+await check('выполненные задания: список, разбор текста, возврат', async pg => pg.evaluate(async () => {
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const SID='22222222-2222-2222-2222-222222222222';
+  AUTH.profile={id:SID,role:'student',display_name:'S'};AUTH.user={id:SID};
+  const D=await LC.load();const tid=+D.texts[0].id;
+  const a=asgNorm({id:'55555555-5555-5555-5555-555555555555',created_at:new Date().toISOString(),teacher_id:'1',student_id:SID,title:'MC test',lang:'en',words:[],due:new Date(Date.now()+DAY).toISOString(),pct:70,kind:'lc',meta:{texts:[tid]}});
+  ASG.list=[a];ASG.uid=SID;
+  S.stats.lc={v:2,t:{[tid]:{ts:Date.now()-9*DAY,id:'x',a:D.texts[0].gaps.map(g=>g.a),mask:127}}};
+  asgRes()[a.id]={b:100,n:1,d:Date.now()-9*DAY,u:Date.now()-9*DAY,t:{[tid]:100}};
+  go('today');await sleep(200);
+  if(!/Выполненные задания/.test(document.querySelector('#app').innerText))throw new Error('нет ссылки на выполненные задания');
+  go('asgdone');await sleep(150);
+  if(!/MC test/.test(document.querySelector('#app').innerText))throw new Error('в списке нет выполненного задания');
+  go('asg',{id:a.id});await sleep(400);
+  if(!/Смотреть ответы/.test(document.querySelector('#app').innerText))throw new Error('нет «Смотреть ответы»');
+  LC.review(tid,a.id);await sleep(300);
+  if(view.name!=='lcreview'||!/К заданию/.test(document.querySelector('#app').innerText))throw new Error('разбор не открылся или нет возврата');
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;
