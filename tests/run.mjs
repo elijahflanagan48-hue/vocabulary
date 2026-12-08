@@ -116,16 +116,42 @@ await check('«Учить»: если часть слов усвоена, мож
   all.click(); await sleep(300);
   assert(/\/8/.test(txt()), 'в занятии не все 8 слов: ' + txt().slice(0, 80));
 }, SEED.toString()));
-await check('«Учить»: слово засчитывается, только если его написали', async pg => pg.evaluate(async (seed) => {
+await check('«Учить»: слово проверяется и выбором, и письмом; выучено после обоих', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   go('set', { id: 's1' }); await sleep(50); launchMode('set', 's1', 'learn'); await sleep(300);
-  const bs = [...document.querySelectorAll('button')];
-  bs.find(b => /\(8\)/.test(b.textContent)).click(); await sleep(300);
-  for (let k = 0; k < 3; k++) {
-    assert(document.querySelector('#ta'), 'в «Учить» нужно писать слово, а показан выбор: ' + txt().slice(0, 80));
-    break;
+  [...document.querySelectorAll('button')].find(b => /\(8\)/.test(b.textContent)).click(); await sleep(300);
+  const seen = {}; let guard = 0;
+  while (!/Great job|Отлично|mastered\s*8\/8/i.test(txt()) && !document.querySelector('.celhero,.cel') && guard++ < 60) {
+    const q = document.querySelector('#ta') ? 'type' : (document.querySelector('.opt') ? 'mc' : null);
+    if (!q) break;
+    const word = document.querySelector('.card .word').textContent;
+    (seen[word] = seen[word] || []).push(q);
+    if (q === 'mc') { const o = [...document.querySelectorAll('.opt')]; o.forEach(x => x.click()); /* any click answers */ }
+    else { document.querySelector('#ta').value = 'zzz'; document.querySelector('#tsub').click(); }
+    await sleep(60);
+    const nx = document.querySelector('#nx'); if (nx) nx.click(); await sleep(60);
   }
-  assert(!/mastered 1\//.test(txt()), 'слово засчитано без написания');
+  const first = Object.values(seen)[0] || [];
+  assert(first[0] === 'mc', 'сначала должен быть выбор из вариантов: ' + JSON.stringify(seen).slice(0, 200));
+}, SEED.toString()));
+
+await check('«Учить»: каждое слово проходит и выбор, и письмо, затем засчитывается', async pg => pg.evaluate(async (seed) => {
+  eval('(' + seed + ')()');
+  go('set', { id: 's1' }); await sleep(50); launchMode('set', 's1', 'learn'); await sleep(300);
+  [...document.querySelectorAll('button')].find(b => /\(8\)/.test(b.textContent)).click(); await sleep(300);
+  const W = S.sets.find(x => x.id === 's1').words, seq = {}; let guard = 0;
+  while (guard++ < 80) {
+    const ta = document.querySelector('#ta'), opts = [...document.querySelectorAll('.opt')];
+    if (!ta && !opts.length) break;
+    const p = document.querySelector('.card .word').textContent, w = W.find(x => x.en === p || x.ru === p);
+    (seq[w.en] = seq[w.en] || []).push(ta ? 'type' : 'mc');
+    if (ta) { ta.value = w.en; document.querySelector('#tsub').click(); }
+    else { const ans = p === w.en ? w.ru : w.en; opts.find(o => o.textContent === ans).click(); }
+    await sleep(900);
+  }
+  const bad = Object.entries(seq).filter(([k, v]) => v.join() !== 'mc,type');
+  assert(!bad.length && Object.keys(seq).length === 8, 'не по одному разу выбор+письмо: ' + JSON.stringify(seq).slice(0, 300));
+  assert(W.every(w => (w.box || 0) >= 3), 'не все слова выучены');
 }, SEED.toString()));
 
 await check('выделение: номера по одному, диапазон по двум номерам, «Заниматься выбранными»', async pg => pg.evaluate(async (seed) => {

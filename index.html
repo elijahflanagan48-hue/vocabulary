@@ -6538,8 +6538,7 @@ function startCards(review){
 function startLearn(review,all){
   const pool=review?poolNow():(view.name==='set'?viewPool():poolNow());
   if(!pool.length)return toast(review?t('No words'):t('No words to learn'));
-  const B={};if(review)pool.forEach(w=>B[w.id]=0);
-  const lvl=w=>Math.min(3,review?B[w.id]:(w.box||0));
+  const lvl=w=>Math.min(3,w.box||0);
   let queue=shuffle(pool.filter(w=>lvl(w)<3));
   /* some words already mastered: let the person choose between the unfinished ones and the whole list */
   if(!review&&all===undefined&&queue.length&&queue.length<pool.length){
@@ -6550,18 +6549,13 @@ function startLearn(review,all){
       <div style="height:9px"></div>
       <button class="btn" onclick="closeSheet();startLearn(false,true)">${t('All words')} (${pool.length})</button>`);
   }
-  /* every word already mastered (or all asked for): one practice pass, a word counts once it is answered right */
+  /* v200: every word is checked in BOTH forms — choose from 4 and write it — and counts as learned only when both were right */
   const practice=!queue.length||all===true;if(practice)queue=shuffle(pool);
   const session=queue.slice(),N=session.length,app=$('#app');
-  const start=new Map(session.map(w=>[w.id,practice?0:lvl(w)])),okSet=new Set();
-  /* the count is read from the words' real state, so a slip and a re-learn can never be counted twice */
-  const isDone=w=>practice?okSet.has(w.id):lvl(w)>=3;
+  const mcOk=new Set(),tyOk=new Set();
+  const isDone=w=>mcOk.has(w.id)&&tyOk.has(w.id);
   const doneN=()=>session.filter(isDone).length;
-  const progress=()=>{
-    if(practice)return okSet.size/N;
-    let base=0,now=0;session.forEach(w=>{base+=start.get(w.id);now+=lvl(w);});
-    const tot=3*N-base;return tot>0?Math.max(0,Math.min(1,(now-base)/tot)):1;
-  };
+  const progress=()=>N?session.reduce((c,w)=>c+(mcOk.has(w.id)?1:0)+(tyOk.has(w.id)?1:0),0)/(2*N):1;
   function finish(){
     app.innerHTML=hdr(t('Learn'),"render()")+
       celHero('learn',{n:N,title:review?t('Review complete'):t('Great job!'),
@@ -6572,17 +6566,19 @@ function startLearn(review,all){
   function next(){
     if(doneN()>=N)return finish();
     if(!queue.length)queue=shuffle(session.filter(w=>!isDone(w)));
-    const w=queue.shift();const L=lvl(w);
-    /* a word counts as learned only when it has been WRITTEN correctly — new or already mastered alike (v199) */
-    const kind=(practice||L>=2)?'type':'mc';const dir=(practice||L>0)?'ru2en':'en2ru';
+    const w=queue.shift();
+    /* first the choice of 4, then writing it (a word with no decoys goes straight to writing) */
+    const kind=mcOk.has(w.id)?'type':'mc';const dir=kind==='type'?'ru2en':undefined;
     app.innerHTML=studyTop(t('Learn'),progress()*100,t('mastered')+' '+doneN()+'/'+N);
     const q=mkQ(pool,w,kind,dir);
     pulse($('#qb'));
     renderQ($('#qb'),q,{feedback:true,onDone:ok=>{
-      const before=lvl(w);
-      if(review){B[w.id]=ok?Math.min(3,before+1):Math.max(0,before-1);}
-      else{award(w,ok);save();}
-      if(ok&&practice&&q.type==='type')okSet.add(w.id);
+      if(!review){award(w,ok);}
+      const set=q.type==='type'?tyOk:mcOk;
+      if(ok){set.add(w.id);if(kind==='mc'&&q.type==='type')mcOk.add(w.id);}else set.delete(w.id);
+      /* both forms right → the word is learned, whichever step it was on */
+      if(isDone(w)&&!review&&(w.box||0)<3){w.box=3;touch(w);}
+      if(!review)save();
       if(isDone(w)){}
       else if(ok)queue.splice(Math.min(queue.length,3+(Math.random()*3|0)),0,w);
       else queue.splice(Math.min(queue.length,2),0,w);
