@@ -1125,6 +1125,7 @@ html[data-bg]:not([data-bg="none"]):not([data-bg="stars"]) #app .tbar,html[data-
 .anmx .c.none{background:var(--line);color:var(--fade);cursor:default}
 .anmx .c.zero{background:var(--bad-soft);color:var(--bad)}.anmx .c.lo{background:#fdeed6;color:var(--warn)}
 .anmx .c.mid{background:var(--pri-soft);color:var(--pri)}.anmx .c.hi{background:var(--ok-soft);color:var(--ok)}
+.hunote{display:inline-block;margin:2px 0 4px;color:var(--mut);font-size:13px;line-height:1.4}.hunote b{font-weight:600;color:var(--tx)}.hunote .hulem{color:var(--pri);font-weight:600;text-decoration:underline;cursor:pointer}.hunote .huen{opacity:.85}
 </style>
 </head>
 <body>
@@ -1277,6 +1278,7 @@ Object.assign(RU_DICT,{"Ask again sooner":"Спросить раньше","The w
 Object.assign(RU_DICT,{"Type any number from 1 to":"Введите любое число от 1 до","Enter the number of questions":"Введите количество вопросов"});
 Object.assign(RU_DICT,{"Couldn’t open saved words. Close and reopen the app.":"Не удалось открыть сохранённые слова. Закройте и снова откройте приложение."});
 Object.assign(RU_DICT,{"top-1000": "топ-1000", "top-3000": "топ-3000", "top-5000": "топ-5000", "top-10,000": "топ-10 000", "rare": "редкое", "Among the {n} most common words": "Входит в {n} самых частых слов", "A rare word: outside the 10,000 most common": "Редкое слово: не входит в 10 000 самых частых", "You mix these up": "Вы путаете эти слова", "Practise": "Разобрать", "Practise now": "Потренироваться", "or": "или", "Which word fits?": "Какое слово подходит?", "Choose the word": "Выберите слово", "You picked one instead of the other": "Вы выбирали одно вместо другого", "6 short questions, about a minute.": "6 коротких вопросов, около минуты.", "Pair sorted out": "Пара разобрана", "Well done — once more on another day and the pair is done.": "Отлично! Ещё раз в другой день, и пара будет разобрана.", "You no longer mix these up.": "Вы больше не путаете эти слова.", "Let’s go over it again later.": "Повторим ещё раз позже.", "Next pair": "Следующая пара", "Done": "Готово", "Next": "Дальше", "False friends": "Ложные друзья переводчика", "English words that look like Russian ones but mean something else": "Похожи на русские слова, но значат другое", "time": "раз", "times": "раза", "times_many": "раз"});
+Object.assign(RU_DICT,{"Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
 Object.assign(RU_DICT,{"Matching groups several words into one question, so the total can be smaller.":"«Подбор» объединяет несколько слов в один вопрос, поэтому вопросов может получиться меньше."});
 
 /* ---------- word frequency (English): the 10,000 most common words in dictionary form, in four bands.
@@ -2235,6 +2237,8 @@ async function translateVerb(bare){
 }
 async function translate(txt,lang){
   const src=LANG_MAP[lang]?lang:DEF_LANG;
+  /* Hungarian: three routes at once (see lib/hu.js) */
+  if(src==='hu'&&S.settings.prov!=='mm'&&typeof HU!=='undefined'){const r=await HU.translate(txt).catch(()=>null);if(r)return r;}
   const irr=src==='en'?irregOf(txt):null;
   if(irr){const r=await translate('to '+irr.base,lang);if(r)r.irr=irr;return r;}
   const vm=src==='en'&&S.settings.prov!=='mm'&&/^to\s+(\S.*)$/i.exec((txt||'').trim());
@@ -4624,7 +4628,7 @@ async function tInfoDraw(id,st){
   el.innerHTML=(ipa?`<div class="ipa">${ipa}</div>`:'')+(fl||pos?`<div class="tags">${pos?`<span class="tag">${esc(pos)}</span>`:''}</div>`:'')+(fl?`<div class="fql" style="display:flex;align-items:center;gap:8px;margin:6px 0">${fl}</div>`:'')+ffNote(w)+(ex.en?`<div class="ex">${esc(ex.en)}${ex.ru?`<small style="display:block;opacity:.8;margin-top:4px">${esc(ex.ru)}</small>`:''}</div>`:'')+((fam&&fam.length)?`<div class="chips" style="margin-top:8px">${fam.map(m=>`<span class="chip fam">${esc(m.w)}<em>${t(POSL[m.p]||'')}</em></span>`).join('')}</div>`:'');
 }
 async function tSaveWord(id){
-  const en=($('#tEn').value||'').trim(),ru=($('#tRu').value||'').trim();let ex=exVal('tEx');{const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en).catch(()=>''),new Promise(z=>setTimeout(()=>z(''),9000))]);ex=exJoin(p.en,r);}}
+  const en=($('#tEn').value||'').trim(),ru=($('#tRu').value||'').trim();let ex=exVal('tEx');{const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en,TR.lang).catch(()=>''),new Promise(z=>setTimeout(()=>z(''),9000))]);ex=exJoin(p.en,r);}}
   const err=$('#tErr');
   if(!en){err.textContent=t('Enter a word');return;}
   tmLearn(en,ru,TV.setId==='archive'?tArchLg:tSetLang(TV.setId));
@@ -5134,6 +5138,7 @@ async function doTr(force){
   r.main=lcFirst(r.main,en);r.alts=(r.alts||[]).map(a=>lcFirst(a,en));
   if(force||(!ruTouched&&!ruEl.value)){ruEl.value=r.main;ruEl.dataset.auto='1';ruTouched=false;}
   if(stEl)stEl.textContent=(r.irr?t('Irregular verb')+' · '+r.irr.forms+' → to '+r.irr.base+'. ':'')+t('Options — tap to use:');
+  if(stEl&&r.hu)stEl.innerHTML=huNote(r.hu,en)+esc(t('Options — tap to use:'));
   const ch=$('#'+TR.chips);
   if(ch){
     const groups=(r.groups&&r.groups.length)?r.groups.map(g=>({pos:g.pos,items:g.items.map(x=>({v:lcFirst(x.v,en),h:x.h}))})):[{pos:'',items:[r.main,...r.alts].map(v=>({v,h:''}))}];
@@ -5146,6 +5151,16 @@ async function doTr(force){
   if(force&&TR.after)TR.after('ru');
   showExamples(seq,en,r.irr,r);
 }
+/* Hungarian: the dictionary form, what the verb takes, the English meaning — one quiet line above the options */
+function huNote(h,typed){
+  const p=[];
+  if(h.base)p.push(`${esc(t('Dictionary form'))}: <a class="hulem" onclick="huUseForm('${esc(h.base).replace(/'/g,'&#39;')}')">${esc(h.base)}</a>`);
+  if(h.v3)p.push(`${esc(t('in the dictionary'))}: <b>${esc(h.v3)}</b>`);
+  if(h.gov)p.push(`${esc(t('takes'))} <b>${esc(h.gov)}</b>`);
+  if(h.en)p.push(`<span class="huen">EN: ${esc(h.en)}</span>`);
+  return p.length?`<span class="hunote">${p.join(' · ')}</span><br>`:'';
+}
+function huUseForm(b){const el=$('#'+TR.en);if(!el)return;el.value=b;ruTouched=false;const ru=$('#'+TR.ru);if(ru&&ru.dataset.auto==='1')ru.value='';doTr(true);}
 function toggleArch(id){const f=findWord(id);if(!f)return;const w=f.w;
   if(w.arch&&isHolder(f.s)&&rbAsk(new Set([id]),()=>toggleArch(id)))return;
   w.arch=!w.arch;
@@ -5900,28 +5915,29 @@ function exVal(id){const el=$('#'+id);if(!el)return '';const en=el.value.trim();
 const TRSK='noeon.trs.v1';let TRSC=null;
 function trsCache(){if(!TRSC){try{TRSC=JSON.parse(localStorage.getItem(TRSK)||'{}')||{};}catch(e){TRSC={};}}return TRSC;}
 function trsPut(k,v){const c=trsCache();c[k]=v;const ks=Object.keys(c);if(ks.length>800)ks.slice(0,ks.length-800).forEach(x=>delete c[x]);try{localStorage.setItem(TRSK,JSON.stringify(c));}catch(e){}}
-async function trSentence(x){
+async function trSentence(x,lang){
   x=String(x||'').trim();if(!x)return '';
-  const c=trsCache()[x];if(c)return c;
+  const sl=(lang&&LANG_MAP[lang])?lang:'en',ck=sl==='en'?x:sl+'|'+x;
+  const c=trsCache()[ck];if(c)return c;
   const q=encodeURIComponent(x),join=j=>((j&&j[0])||[]).map(a=>a&&a[0]).join('').trim();
   const routes=[
-    ()=>getJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ru&dt=t&q='+q,4000).then(join),
-    ()=>getJson('https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=en&tl=ru&dt=t&q='+q,4000).then(join),
-    ()=>getJson(SB_URL+'/functions/v1/tr?sl=en&tl=ru&q='+q,6000).then(join),
-    ()=>getJson('https://api.mymemory.translated.net/get?langpair=en|ru&q='+q,5000).then(j=>{const r=String((j&&j.responseData&&j.responseData.translatedText)||'').trim();return /[а-яё]/i.test(r)&&!/MYMEMORY WARNING/i.test(r)?r:'';})
+    ()=>getJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl=ru&dt=t&q='+q,4000).then(join),
+    ()=>getJson('https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl='+sl+'&tl=ru&dt=t&q='+q,4000).then(join),
+    ()=>getJson(SB_URL+'/functions/v1/tr?sl='+sl+'&tl=ru&q='+q,6000).then(join),
+    ()=>getJson('https://api.mymemory.translated.net/get?langpair='+sl+'|ru&q='+q,5000).then(j=>{const r=String((j&&j.responseData&&j.responseData.translatedText)||'').trim();return /[а-яё]/i.test(r)&&!/MYMEMORY WARNING/i.test(r)?r:'';})
   ];
   for(const f of routes){
-    try{const r=await f();if(r&&/[а-яё]/i.test(r)&&r.toLowerCase()!==x.toLowerCase()){trsPut(x,r);return r;}}catch(e){}
+    try{const r=await f();if(r&&/[а-яё]/i.test(r)&&r.toLowerCase()!==x.toLowerCase()){trsPut(ck,r);return r;}}catch(e){}
   }
   return '';
 }
 /* every saved example gets its Russian: words whose example is still English-only are translated quietly in the background */
 const EXFIX_TRY={};
 async function exFixWord(w){
-  if(!w||!w.ex||langOf(w)!=='en')return false;
+  if(!w||!w.ex)return false;
   const p=exParse(w.ex);if(!p.en||p.ru||EXFIX_TRY[p.en]>2)return false;
   EXFIX_TRY[p.en]=(EXFIX_TRY[p.en]||0)+1;
-  const r=await trSentence(p.en);if(!r)return false;
+  const r=await trSentence(p.en,langOf(w));if(!r)return false;
   const now=exParse(w.ex);if(now.en!==p.en||now.ru)return false;   /* edited meanwhile */
   w.ex=exJoin(p.en,r);touch(w);return true;
 }
@@ -5929,7 +5945,7 @@ let EXFIXR=0;
 async function exFixAll(){
   if(EXFIXR||navigator.onLine===false)return;EXFIXR=1;
   try{
-    const need=S.sets.flatMap(s=>s.words||[]).filter(w=>w&&w.ex&&!exParse(w.ex).ru&&langOf(w)==='en').slice(0,40);
+    const need=S.sets.flatMap(s=>s.words||[]).filter(w=>w&&w.ex&&!exParse(w.ex).ru).slice(0,40);
     let n=0,i=0;
     await Promise.all([0,1].map(async()=>{while(i<need.length){const w=need[i++];if(await exFixWord(w).catch(()=>false))n++;}}));
     if(n){save();softRender();}
@@ -6100,10 +6116,14 @@ async function exGoogle(q,forms){
   }).filter(x=>x.en&&usesForm(x.en,forms));
 }
 const RUC={};
-async function exRu2(en){if(en in RUC)return RUC[en];const r=await trSentence(en).catch(()=>'');if(r)RUC[en]=r;return r;}
+async function exRu2(en,lang){const k=(lang&&lang!=='en'?lang+'|':'')+en;if(k in RUC)return RUC[k];const r=await trSentence(en,lang).catch(()=>'');if(r)RUC[k]=r;return r;}
 /* sources are queried together; `onList` is called each time the best three change, so the first examples appear in about a second */
 async function fetchExamples(word,lang,irr,tr,onList){
   const q=String(word||'').toLowerCase().trim();if(!q)return{list:[],failed:false};
+  if(lang==='hu'&&typeof HU!=='undefined'){
+    const hk='hu|'+q;if(hk in EXC){if(onList)onList(EXC[hk].list);return EXC[hk];}
+    const out=await HU.examples(word,onList);if(out.list.length)EXC[hk]=out;return out;
+  }
   const stems=exStems(tr);
   const k=lang+'|'+q+(irr?'|'+irr.forms:'')+'|'+stems.slice(0,6).join(',');
   if(k in EXC){if(onList)onList(EXC[k].list);return EXC[k];}
@@ -6124,7 +6144,7 @@ async function fetchExamples(word,lang,irr,tr,onList){
     const l=best(),sig=l.map(x=>x.en).join('|');
     if(sig===last)return;last=sig;
     if(onList)onList(l);
-    l.filter(x=>!x.ru).forEach(x=>{exRu2(x.en).then(r=>{if(r&&!x.ru){x.ru=r;last='';emit();}});});
+    l.filter(x=>!x.ru).forEach(x=>{exRu2(x.en,lang).then(r=>{if(r&&!x.ru){x.ru=r;last='';emit();}});});
   };
   const take=r=>{if(r){net=true;cand=cand.concat(r);emit();}};
   const jobs=[],slow=[];
@@ -6144,7 +6164,7 @@ async function fetchExamples(word,lang,irr,tr,onList){
   let list=best();
   /* nothing passed the strict filters: a short dictionary phrase with the word is still better than “no examples” */
   if(!list.length){const seen=new Set();list=cand.filter(x=>{const e=String(x.en||'').trim(),k=e.toLowerCase();if(!e||seen.has(k)||e.length>160||!usesForm(e,forms)||/https?:|[@#\\]/.test(e))return false;seen.add(k);return true;}).sort((a,b)=>Math.abs(a.en.length-60)-Math.abs(b.en.length-60)).slice(0,3).map(x=>Object.assign(x,{en:x.en.charAt(0).toUpperCase()+x.en.slice(1)}));if(list.length&&onList)onList(list);}
-  await Promise.all(list.filter(x=>!x.ru).map(async x=>{x.ru=await exRu2(x.en);}));
+  await Promise.all(list.filter(x=>!x.ru).map(async x=>{x.ru=await exRu2(x.en,lang);}));
   const out={list,failed:!list.length&&!net};
   if(list.length)EXC[k]=out;
   return out;
@@ -6174,7 +6194,7 @@ function pickEx(b){
   document.querySelectorAll('#'+TR.exch+' .chip.exs').forEach(c=>c.classList.remove('on'));
   if(on){i.value='';i.dataset.en='';i.dataset.ru='';}
   else{b.classList.add('on');i.value=b.dataset.v||'';i.dataset.en=i.value.trim();i.dataset.ru=b.dataset.ru||'';
-    if(!i.dataset.ru){const en=i.dataset.en;exRu2(en).then(r=>{if(r&&i.dataset.en===en){i.dataset.ru=r;if(TR.after)TR.after('ex');}});}}
+    if(!i.dataset.ru){const en=i.dataset.en;exRu2(en,TR.lang).then(r=>{if(r&&i.dataset.en===en){i.dataset.ru=r;if(TR.after)TR.after('ex');}});}}
   if(TR.after)TR.after('ex');
 }
 /* typing your own example: the translation follows by itself */
@@ -6185,7 +6205,7 @@ function exTyped(inp){
     const en=inp.value.trim();
     if(en.length<8||inp.dataset.en===en&&inp.dataset.ru){if(TR.after)TR.after('ex');return;}
     inp.dataset.en='';inp.dataset.ru='';
-    const ru=await trSentence(en).catch(()=>'');
+    const ru=await trSentence(en,TR.lang).catch(()=>'');
     if(inp.value.trim()===en){inp.dataset.en=en;inp.dataset.ru=ru;}
     if(TR.after)TR.after('ex');
   },900);
@@ -6258,7 +6278,7 @@ async function saveWord(){
   const en=$('#fEn').value.trim(),ru=$('#fRu').value.trim();
   if(!en)return toast(t('Enter a word'));if(!ru)return toast(t('Enter a translation'));
   let ex=exVal('fEx');
-  {const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),2500))]);ex=exJoin(p.en,r);}}
+  {const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en,formLang).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),2500))]);ex=exJoin(p.en,r);}}
   const d=formLang==='en'?DICT[en.toLowerCase()]:null,ipa=ipaStr(d);
   const fam=[...FAMSEL];
   const mk=()=>newWord(en,ru,ex,ipa);
@@ -7983,6 +8003,7 @@ async function lemWord(w){
 }
 /* null = keep as is. Only a single English word, or a verb with its particle ("looks forward") */
 async function lemmaOf(phrase,lang){
+  if(lang==='hu'&&typeof HU!=='undefined')return HU.lemma(phrase).catch(()=>null);
   if(lang!=='en'||/[A-Z]/.test(phrase))return null;
   const p=phrase.trim().split(/\s+/);
   if(p.length>2||(p.length===2&&!LEM_PART.has(p[1])))return null;
@@ -9776,6 +9797,7 @@ function gapForms(w){
 }
 function gapFind(s,w){
   if(!s||s.length>170)return null;
+  if(typeof HU!=='undefined'&&langOf(w)==='hu')return HU.find(s,w.en);
   for(const f of gapForms(w)){
     const re=new RegExp('(^|[^\\p{L}\\p{N}])('+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+')(?=$|[^\\p{L}\\p{N}])','iu');
     const m=s.match(re);if(m){const at=m.index+m[1].length;return{s,at,len:m[2].length,form:m[2]};}
@@ -9806,6 +9828,7 @@ function sxKeys(w){
   return [...new Set(out)];
 }
 function sxFromBank(w){
+  if(langOf(w)==='hu'&&typeof HU!=='undefined'){for(const x of shuffle(HU.bankNow(w.en).slice())){const g=gapFind(x[0],w);if(g)return Object.assign(g,{ru:x[1]||''});}return null;}
   if(!SXB||langOf(w)!=='en')return null;
   for(const k of sxKeys(w)){
     const l=SXB[k];if(!l)continue;
@@ -9934,7 +9957,7 @@ async function startSent(review){
         `<div class="row2" style="margin-top:12px"><button class="spkb" id="sxsp" aria-label="${t('Pronounce')}">${ic('sound',24)}</button><button class="btn pri" id="nx">${t('Next')}</button></div>`;
       $('#sxsp').onclick=()=>speak(g.s,lg);
       /* sentences from the built-in bank come without Russian: translate when the answer is shown */
-      if(!g.ru&&lg==='en'&&navigator.onLine!==false)trSentence(g.s).then(r=>{if(!r)return;g.ru=r;const e=$('#sxru');if(e&&qb.isConnected){e.textContent=r;e.hidden=false;}}).catch(()=>{});
+      if(!g.ru&&navigator.onLine!==false)trSentence(g.s,lg).then(r=>{if(!r)return;g.ru=r;const e=$('#sxru');if(e&&qb.isConnected){e.textContent=r;e.hidden=false;}}).catch(()=>{});
       $('#nx').onclick=()=>{i++;nextOrWait();};
       setTimeout(()=>{const b=$('#nx');if(b)b.focus();},40);
     };
@@ -11115,6 +11138,7 @@ if(BOOT_IDB){_wLock=true;const a=$('#app');if(a)a.innerHTML=skel(5);bootStore().
 else bootApp();
 }
 </script>
+<script src="lib/hu.js?v=1"></script>
 <script src="lib/lc-ui.js?v=5"></script>
 <script>startApp();</script>
 </body>

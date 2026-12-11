@@ -636,6 +636,40 @@ await check('ошибка в тесте снимает одно деление �
   return 'ok';
 }, SEED.toString()));
 
+await check('венгерский: слово с окончанием находится в предложении, производные — нет', async pg => pg.evaluate(() => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  const ok = [['A család egy gyönyörű házban lakik.', 'ház', 'házban'], ['Segítettem az anyukámnak.', 'segíteni', 'Segítettem'], ['Aggódom a fiamért.', 'aggódni', 'Aggódom'],
+    ['Mindig így végződik.', 'végződni ( ik )', 'végződik'], ['Tegnap ettem egy almát.', 'alma', 'almát'], ['Nem érkezett meg a levél.', 'megérkezni', 'érkezett'],
+    ['Két madarat láttam.', 'madár', 'madarat'], ['Tegnap nem ettem semmit.', 'enni', 'ettem'], ['A házzal mi lesz?', 'ház', 'házzal'], ['Fáj a torkom nagyon.', 'fáj a torkom', 'Fáj a torkom']];
+  ok.forEach(([s, w, f]) => { const g = gapFind(s, { en: w, lg: 'hu' }); assert(g && g.form === f, w + ': ждали ' + f + ', получили ' + (g && g.form)); });
+  const no = [['Házas vagyok.', 'ház'], ['A házi feladat nehéz.', 'ház'], ['Ez egy mondat.', 'mondani'], ['Nem kell a segítséged.', 'segíteni'], ['Ma még nem reggeliztem.', 'reggeli'], ['Egy kutya.', 'enni']];
+  no.forEach(([s, w]) => { const g = gapFind(s, { en: w, lg: 'hu' }); assert(!g, w + ': не должно находиться в «' + s + '», нашлось ' + (g && g.form)); });
+  assert(HU.verb3('segíteni')[0] === 'segít' && HU.verb3('lenni')[0] === 'van' && HU.inf('aggódik')[0] === 'aggódni', 'словарная форма глагола');
+  return ok.length + no.length + ' предложений';
+}));
+
+await check('венгерский перевод: Викисловарь, английский и прямой путь вместе', async pg => pg.evaluate(async () => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  const J = (main, bd) => [[[main, '']], bd || null];
+  const GT = { 'hu|ellenállás': J('резистор'), 'hu|szekrény': J('кабинет'), 'hu|segíteni': J('помочь'),
+    'en|resistance (act of resisting)': J('сопротивление (акт сопротивления)'), 'en|electrical resistance': J('электрическое сопротивление'),
+    'en|wardrobe, cupboard, cabinet, closet (furniture used for storage)': J('гардероб, шкаф, шкаф, чулан (мебель для хранения)'),
+    'en|resistor': J('резистор'), 'en|cabinet': J('кабинет'), 'en|to help': J('помогать'), 'en|help': J('помощь') };
+  const EN = { 'ellenállás': J('resistor', [['noun', ['resistor', 'resistance'], [['resistor', [], null, .3], ['resistance', [], null, .2]]]]),
+    'szekrény': J('cabinet', [['noun', ['cabinet'], [['cabinet', [], null, .4]]]]), 'segít': J('help', [['verb', ['help'], [['help', [], null, .5]]]]) };
+  const WK = { 'ellenállás': { hu: [{ partOfSpeech: 'Noun', definitions: [{ definition: 'verbal noun of ellenáll: resistance (act of resisting)' }, { definition: ' electrical resistance' }] }] },
+    'szekrény': { hu: [{ partOfSpeech: 'Noun', definitions: [{ definition: 'wardrobe, cupboard, cabinet, closet (furniture used for storage)' }] }] },
+    'segít': { hu: [{ partOfSpeech: 'Verb', definitions: [{ definition: ' to help' }] }] } };
+  window.gtxJson = async (src, q) => GT[src + '|' + q] || null;
+  window.getJson = async u => { const m = /definition\/([^?]+)/.exec(u); return m ? WK[decodeURIComponent(m[1])] || null : null; };
+  window.fetchT = async u => { const m = /sl=hu&tl=en.*?&q=([^&]+)/.exec(u); const j = m && EN[decodeURIComponent(m[1])]; return { ok: !!j, json: async () => j }; };
+  const a = await translate('ellenállás', 'hu'); assert(a && a.main === 'сопротивление', 'ellenállás: ' + (a && a.main));
+  const b = await translate('szekrény', 'hu'); assert(b && b.main === 'шкаф', 'szekrény: ' + (b && b.main));
+  const c = await translate('segíteni', 'hu'); assert(c && c.main === 'помогать' && c.hu.v3 === 'segít', 'segíteni: ' + JSON.stringify(c && [c.main, c.hu]));
+  assert(!JSON.stringify([a, b, c]).match(/"v":"[^"а-яё]*"/i), 'вариант без кириллицы');
+  return [a.main, b.main, c.main].join(', ');
+}));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
