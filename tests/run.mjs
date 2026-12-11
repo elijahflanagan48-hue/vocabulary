@@ -681,6 +681,19 @@ await check('венгерский: частотность, голос и рас�
   return 'ok';
 }));
 
+await check('венгерский: долгота и надстрочные знаки — «почти», формы в карточке слова', async pg => pg.evaluate(async seed => {
+  eval('(' + seed + ')')();
+  assert(checkAns('hazban', 'házban', false) === 'near' && checkAns('szep', 'szép', false) === 'near', 'без знаков должно быть «почти»');
+  assert(checkAns('házban', 'házban', false) === 'ok' && checkAns('kertben', 'házban', false) === 'no', 'верный и чужой ответ');
+  assert(accDiff('hazban', 'házban').includes('<b class="accb">á</b>'), 'буква без знака не выделена');
+  assert(checkAns('сем', 'семь', true) !== 'ok', 'русский ответ не должен упроститься');
+  S.sets = [{ id: 'h1', name: 'HU', lang: 'hu', upd: 1, synced: true, words: [newWord('aggódni', 'беспокоиться', '')] }];
+  HU.forms = async () => ({ kind: 'v', head: 'aggódik', rows: [['наст. (я, ты, он)', 'aggódom, aggódsz, aggódik'], ['прош. (я, он)', 'aggódtam, aggódott']] });
+  render(); wordView(S.sets[0].words[0].id); await sleep(300);
+  const d = document.querySelector('.hufm'); assert(d && /aggódik/.test(d.textContent) && /aggódtam/.test(d.textContent), 'нет блока «Формы»');
+  return 'ok';
+}, SEED.toString()));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());

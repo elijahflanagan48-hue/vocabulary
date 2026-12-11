@@ -1126,6 +1126,8 @@ html[data-bg]:not([data-bg="none"]):not([data-bg="stars"]) #app .tbar,html[data-
 .anmx .c.zero{background:var(--bad-soft);color:var(--bad)}.anmx .c.lo{background:#fdeed6;color:var(--warn)}
 .anmx .c.mid{background:var(--pri-soft);color:var(--pri)}.anmx .c.hi{background:var(--ok-soft);color:var(--ok)}
 .hunote{display:inline-block;margin:2px 0 4px;color:var(--mut);font-size:13px;line-height:1.4}.hunote b{font-weight:600;color:var(--tx)}.hunote .hulem{color:var(--pri);font-weight:600;text-decoration:underline;cursor:pointer}.hunote .huen{opacity:.85}
+.accb{color:var(--warn);font-weight:800;text-decoration:underline}
+.hufm{margin:14px 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:10px 14px}.hufm summary{cursor:pointer;font-weight:700;color:var(--tx);font-size:15px}.hufm summary b{color:var(--pri)}.hufg{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:10px;font-size:14.5px;line-height:1.35}.hufg .k{color:var(--mut)}.hufg .v{color:var(--tx);font-weight:600;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1278,7 +1280,7 @@ Object.assign(RU_DICT,{"Ask again sooner":"Спросить раньше","The w
 Object.assign(RU_DICT,{"Type any number from 1 to":"Введите любое число от 1 до","Enter the number of questions":"Введите количество вопросов"});
 Object.assign(RU_DICT,{"Couldn’t open saved words. Close and reopen the app.":"Не удалось открыть сохранённые слова. Закройте и снова откройте приложение."});
 Object.assign(RU_DICT,{"top-1000": "топ-1000", "top-3000": "топ-3000", "top-5000": "топ-5000", "top-10,000": "топ-10 000", "rare": "редкое", "Among the {n} most common words": "Входит в {n} самых частых слов", "A rare word: outside the 10,000 most common": "Редкое слово: не входит в 10 000 самых частых", "You mix these up": "Вы путаете эти слова", "Practise": "Разобрать", "Practise now": "Потренироваться", "or": "или", "Which word fits?": "Какое слово подходит?", "Choose the word": "Выберите слово", "You picked one instead of the other": "Вы выбирали одно вместо другого", "6 short questions, about a minute.": "6 коротких вопросов, около минуты.", "Pair sorted out": "Пара разобрана", "Well done — once more on another day and the pair is done.": "Отлично! Ещё раз в другой день, и пара будет разобрана.", "You no longer mix these up.": "Вы больше не путаете эти слова.", "Let’s go over it again later.": "Повторим ещё раз позже.", "Next pair": "Следующая пара", "Done": "Готово", "Next": "Дальше", "False friends": "Ложные друзья переводчика", "English words that look like Russian ones but mean something else": "Похожи на русские слова, но значат другое", "time": "раз", "times": "раза", "times_many": "раз"});
-Object.assign(RU_DICT,{"Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
+Object.assign(RU_DICT,{"Forms":"Формы","Almost — mind the accents":"Почти — проверьте долготу и знаки над буквами","Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
 Object.assign(RU_DICT,{"Matching groups several words into one question, so the total can be smaller.":"«Подбор» объединяет несколько слов в один вопрос, поэтому вопросов может получиться меньше."});
 
 /* ---------- word frequency (English): the 10,000 most common words in dictionary form, in four bands.
@@ -1514,10 +1516,22 @@ function lev(a,b){
   return d[m][n];
 }
 /* 'ok' | 'near' | 'no'. A near miss is still wrong — it only earns a kinder message. */
+/* letters without their accents: Hungarian ő → o, á → a (long vowels and umlauts are a near miss, not a different word) */
+const unAcc=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+/* the answer with the letters whose accent was missed or wrong in bold; '' when the answer differs in more than accents */
+function accDiff(given,answer){
+  const g=sqz(canon(given)),a=String(answer||'');const ac=sqz(canon(a));
+  if(!g||g===ac||unAcc(g)!==unAcc(ac))return '';
+  let gi=0,out='';
+  for(const ch of a){const low=ch.toLowerCase();if(/\s/.test(ch)){out+=ch;continue;}
+    const gc=g[gi++]||'';out+=(gc!==low&&unAcc(gc)===unAcc(low))?`<b class="accb">${esc(ch)}</b>`:esc(ch);}
+  return out;
+}
 function checkAns(inp,correct,isRu){
   if(okAns(inp,correct,isRu))return 'ok';
   const n=canonQ(inp);if(!n)return 'no';
   const cands=isRu?correct.split(/[,;\/]/).map(canonQ).filter(Boolean):[canonQ(correct)];
+  if(!isRu&&cands.some(c=>c.length>=2&&unAcc(c)===unAcc(n)))return 'near';
   for(const c of cands){
     if(c.length>=4&&Math.abs(n.length-c.length)<=1&&lev(n,c)<=1)return 'near';
   }
@@ -4622,13 +4636,14 @@ function tWordForm(id){
 async function tInfoDraw(id,st){
   const w=(TV.words||[]).find(x=>x.id===id),el=$('#tInfo');if(!w||!el)return;
   const lg=tSetLang(w.set_id),en=lg==='en';
-  if(!st){st={d:null,fam:[]};if(en){dictLookup(w.en).then(x=>{st.d=x||null;tInfoDraw(id,st);}).catch(()=>{});famOf(w.en).then(x=>{st.fam=x||[];tInfoDraw(id,st);}).catch(()=>{});}}
+  if(!st){st={d:null,fam:[]};if(lg==='hu'&&typeof HU!=='undefined'){HU.fqLoad();HU.forms(w.en).then(x=>{st.huf=x;tInfoDraw(id,st);}).catch(()=>{});}if(en){dictLookup(w.en).then(x=>{st.d=x||null;tInfoDraw(id,st);}).catch(()=>{});famOf(w.en).then(x=>{st.fam=x||[];tInfoDraw(id,st);}).catch(()=>{});}}
   const d=st.d,fam=st.fam;
   const ipa=en&&d?ipaHtml(w.en,ipaStr(d)):(en&&w.ipa?ipaHtml(w.en,w.ipa):'');
   const pos=d&&d.pos?(POS_DICT[d.pos]||''):'';
-  const fl=en?fqLine(w.en,lg):'';
+  const fl=(en||lg==='hu')?fqLine(w.en,lg):'';
   const ex=exParse(w.ex);
-  el.innerHTML=(ipa?`<div class="ipa">${ipa}</div>`:'')+(fl||pos?`<div class="tags">${pos?`<span class="tag">${esc(pos)}</span>`:''}</div>`:'')+(fl?`<div class="fql" style="display:flex;align-items:center;gap:8px;margin:6px 0">${fl}</div>`:'')+ffNote(w)+(ex.en?`<div class="ex">${esc(ex.en)}${ex.ru?`<small style="display:block;opacity:.8;margin-top:4px">${esc(ex.ru)}</small>`:''}</div>`:'')+((fam&&fam.length)?`<div class="chips" style="margin-top:8px">${fam.map(m=>`<span class="chip fam">${esc(m.w)}<em>${t(POSL[m.p]||'')}</em></span>`).join('')}</div>`:'');
+  const hf=st.huf,hufB=hf&&hf.rows&&hf.rows.length?`<details class="hufm"><summary>${t('Forms')}${hf.head&&hf.head!==String(w.en).toLowerCase().trim()?` · <b>${esc(hf.head)}</b>`:''}</summary><div class="hufg">${hf.rows.map(r=>`<span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`).join('')}</div></details>`:'';
+  el.innerHTML=(ipa?`<div class="ipa">${ipa}</div>`:'')+(fl||pos?`<div class="tags">${pos?`<span class="tag">${esc(pos)}</span>`:''}</div>`:'')+(fl?`<div class="fql" style="display:flex;align-items:center;gap:8px;margin:6px 0">${fl}</div>`:'')+ffNote(w)+(ex.en?`<div class="ex">${esc(ex.en)}${ex.ru?`<small style="display:block;opacity:.8;margin-top:4px">${esc(ex.ru)}</small>`:''}</div>`:'')+((fam&&fam.length)?`<div class="chips" style="margin-top:8px">${fam.map(m=>`<span class="chip fam">${esc(m.w)}<em>${t(POSL[m.p]||'')}</em></span>`).join('')}</div>`:'')+hufB;
 }
 async function tSaveWord(id){
   const en=($('#tEn').value||'').trim(),ru=($('#tRu').value||'').trim();let ex=exVal('tEx');{const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en,TR.lang).catch(()=>''),new Promise(z=>setTimeout(()=>z(''),9000))]);ex=exJoin(p.en,r);}}
@@ -6316,7 +6331,7 @@ async function saveWord(){
 let VW={id:'',tr:false,ex:false,fam:[],tags:''};
 function wordView(id){
   const f=findWord(id);if(!f)return;
-  editId=id;VW={id,tr:false,ex:false,fam:[],tags:''};
+  editId=id;VW={id,tr:false,ex:false,fam:[],tags:'',huf:null};
   vwDraw(true);vwLoad();
   if(f.w.ex&&!exParse(f.w.ex).ru)exFixWord(f.w).then(ok=>{if(ok){save();if(VW.id===id&&!VW.ex)vwDraw();}});
 }
@@ -6335,6 +6350,8 @@ function vwDraw(first){
   const exBlock=VW.ex
     ?`<div class="ed"><input class="inp" id="vEx" enterkeyhint="done" value="${esc(ex.en)}" data-en="${esc(ex.en)}" data-ru="${esc(ex.ru)}" placeholder="${t('Write your own example')}" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="exTyped(this)"><div class="chips" id="vExChips" style="margin-top:8px"></div>${ex.en?`<button class="lnk" onclick="vwRemoveEx()">${t('Remove the example')}</button>`:''}</div>`
     :(ex.en?`<div class="ex">${esc(ex.en)}${ex.ru?`<small>${esc(ex.ru)}</small>`:''}</div>`:`<button class="ac" style="width:100%;justify-content:center;padding:11px" onclick="vwEx()">${PLS} ${t('Add example')}</button>`);
+  const hf=VW.huf;
+  const hufBlock=hf&&hf.rows&&hf.rows.length?`<details class="hufm"${S.settings.hufOpen?' open':''} ontoggle="S.settings.hufOpen=this.open;save()"><summary>${t('Forms')}${hf.head&&hf.head!==String(w.en).toLowerCase().trim()?` · <b>${esc(hf.head)}</b>`:''}</summary><div class="hufg">${hf.rows.map(r=>`<span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`).join('')}</div></details>`:'';
   const famBlock=VW.fam.length?`<div class="bh"><h4>${t('Word family')}</h4></div>${famHtml(VW.fam,null,'vwFam').replace(/^<div class="lab">[^<]*<\/div>/,'')}`:'';
   sheet(`<div class="vtop"><span class="k">${t('Word')}</span><span class="auto">${CKS} ${t('Saved automatically')}</span></div>
    <div class="vc">
@@ -6346,6 +6363,7 @@ function vwDraw(first){
     <div class="bh"><h4>${t('Example')}</h4>${VW.ex?`<button class="ac" onclick="vwExDone()">${CKS} ${t('Done')}</button>`:(ex.en?`<button class="ac" onclick="vwEx()">${PLS} ${t('Another')}</button>`:'')}</div>
     ${exBlock}
     ${ffNote(w)}
+    ${hufBlock}
     ${famBlock}
    </div>
    <div class="row2">${w.arch?`<button class="btn ghost" onclick="toggleArch('${w.id}')">${ic('reset')}${t('To learning')}</button>`:`<button class="btn ghost" onclick="toggleArch('${w.id}')">${ic('archive')}${t('To Archive')}</button>`}
@@ -6355,6 +6373,7 @@ function vwDraw(first){
 }
 async function vwLoad(){
   const f=findWord(VW.id);if(!f)return;const w=f.w,lg=setLangOf(f.s);
+  if(lg==='hu'&&typeof HU!=='undefined'){const id=w.id;const r=await HU.forms(w.en).catch(()=>null);if(r&&VW.id===id&&$('#scrim')){VW.huf=r;if(!VW.tr&&!VW.ex&&!VW.word)vwDraw();}return;}
   if(lg!=='en')return;
   const [d,fam]=await Promise.all([dictLookup(w.en).catch(()=>null),famOf(w.en).catch(()=>[])]);
   if(VW.id!==w.id||!$('#scrim'))return;
@@ -6366,7 +6385,7 @@ function vwWord(){VW.word=true;vwDraw();setTimeout(()=>{const i=$('#vWord');if(i
 function vwWordDone(){
   const f=findWord(VW.id),i=$('#vWord');if(!f||!i){VW.word=false;return;}
   const v=i.value.trim();VW.word=false;
-  if(v&&v!==f.w.en){f.w.en=v;f.w.ipa='';touch(f.w);save();render();VW.fam=[];VW.tags='';vwDraw();vwLoad();}else vwDraw();
+  if(v&&v!==f.w.en){f.w.en=v;f.w.ipa='';touch(f.w);save();render();VW.fam=[];VW.tags='';VW.huf=null;vwDraw();vwLoad();}else vwDraw();
 }
 function vwTr(){
   VW.tr=true;VW.ex=false;vwDraw();ruTouched=true;
@@ -6506,10 +6525,11 @@ function renderQ(box,q,o){
     if(!o.feedback){o.onDone(ok,given,near);return;}
     const f=$('#fbx');
     const cls=near?'near':(ok?'ok':'bad');
-    const title=near?t('Almost — mind the spelling'):(ok?t('Correct ✓'):t('Wrong'));
+    const acc=near&&q.type==='type'?accDiff(given,answer):'';
+    const title=near?(acc?t('Almost — mind the accents'):t('Almost — mind the spelling')):(ok?t('Correct ✓'):t('Wrong'));
     /* ok is false for a near miss now, so it takes the “Next” path like any mistake */
     const ans=esc(q.type==='tf'?(q.isTrue?t('the match is correct'):t('the match is wrong')):answer);
-    f.innerHTML=`<div class="fb ${cls}">${title}${(ok&&!near)?'':`<small>${near?t('Correct spelling: '):t('Answer: ')}${ans}</small>`}</div>`+
+    f.innerHTML=`<div class="fb ${cls}">${title}${(ok&&!near)?'':`<small>${near?t('Correct spelling: '):t('Answer: ')}${acc||ans}</small>`}</div>`+
       (ok?'':`<button class="btn pri" id="nx">${t("Next")}</button>`);
     if(!ok&&(!en2ru||q.type==='tf')){f.insertAdjacentHTML('beforeend',`<button class="spkb" id="fsp" aria-label="${t('Pronounce')}" style="margin:10px auto 0">${ic('sound',24)}</button>`);$('#fsp').onclick=()=>speak(w.en,q.lg||langOf(w));}
     if(ok)setTimeout(()=>o.onDone(ok,given,near),near?1500:620);else $('#nx').onclick=()=>o.onDone(ok,given,near);
@@ -11156,7 +11176,7 @@ if(BOOT_IDB){_wLock=true;const a=$('#app');if(a)a.innerHTML=skel(5);bootStore().
 else bootApp();
 }
 </script>
-<script src="lib/hu.js?v=1"></script>
+<script src="lib/hu.js?v=2"></script>
 <script src="lib/lc-ui.js?v=5"></script>
 <script>startApp();</script>
 </body>
