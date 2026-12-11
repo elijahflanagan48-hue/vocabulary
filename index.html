@@ -11166,7 +11166,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setInterval(pingSeen,120000);
 setTimeout(()=>{try{sxWarm();}catch(e){}},9000);
 /* Hungarian lists: the frequency table at once, the text-recognition model quietly later (kept for offline use) */
-setTimeout(()=>{try{if(typeof HU!=='undefined'&&S.sets.some(s=>s.lang==='hu')){HU.fqLoad();if(navigator.onLine!==false)setTimeout(()=>{if(!document.hidden)fetch('lib/ocr/hun.traineddata.gz').catch(()=>{});},25000);}}catch(e){}},1500);setTimeout(()=>{try{exFixAll();}catch(e){}},4000);setInterval(()=>{if(document.visibilityState==='visible')try{exFixAll();}catch(e){}},3*60000);setInterval(()=>{if(document.visibilityState==='visible')try{sxWarm();}catch(e){}},11*60000);
+setTimeout(()=>{try{if(typeof HU!=='undefined'&&S.sets.some(s=>s.lang==='hu')){HU.fqLoad();HU.bankLoad();if(navigator.onLine!==false)setTimeout(()=>{if(!document.hidden)fetch('lib/ocr/hun.traineddata.gz').catch(()=>{});},25000);}}catch(e){}},1500);setTimeout(()=>{try{exFixAll();}catch(e){}},4000);setInterval(()=>{if(document.visibilityState==='visible')try{exFixAll();}catch(e){}},3*60000);setInterval(()=>{if(document.visibilityState==='visible')try{sxWarm();}catch(e){}},11*60000);
 setInterval(()=>{if(cloudEnabled()&&document.visibilityState==='visible')cloudPull().then(softRender);},150000);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator){const reg=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});if(document.readyState==='complete')reg();else addEventListener('load',reg);}
@@ -11176,7 +11176,7 @@ if(BOOT_IDB){_wLock=true;const a=$('#app');if(a)a.innerHTML=skel(5);bootStore().
 else bootApp();
 }
 </script>
-<script src="lib/hu.js?v=2"></script>
+<script src="lib/hu.js?v=3"></script>
 <script src="lib/lc-ui.js?v=5"></script>
 <script>startApp();</script>
 </body>

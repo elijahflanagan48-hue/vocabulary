@@ -1,0 +1,4 @@
+sx.json — Hungarian sentences with Russian translations from Tatoeba (https://tatoeba.org), CC BY 2.0 FR.
+          Collected 11.12.2026 through Tatoeba's search (about 2,200 common Hungarian words), filtered to 4–18 words.
+fq.txt  — the 25,000 most common Hungarian word forms, wordfreq (https://github.com/rspeer/wordfreq), CC BY-SA 4.0.
+../ocr/hun.traineddata.gz — Tesseract model (tessdata 4.0.0_best_int, Apache 2.0), from the @tesseract.js-data/hun package.

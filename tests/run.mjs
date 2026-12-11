@@ -694,6 +694,15 @@ await check('венгерский: долгота и надстрочные зн
   return 'ok';
 }, SEED.toString()));
 
+await check('венгерский: встроенный банк предложений находит слово с переводом', async pg => pg.evaluate(async () => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  const r = await HU.bankFor('segíteni'); assert(r.length >= 5, 'segíteni: ' + r.length);
+  assert(r.every(x => /[а-яё]/i.test(x.ru) && HU.find(x.hu, 'segíteni')), 'предложение без перевода или без слова');
+  const w = { en: 'ház', lg: 'hu' }; S.sets = [{ id: 'h1', name: 'HU', lang: 'hu', upd: 1, synced: true, words: [] }];
+  const g = sxFromBank(Object.assign(newWord('ház', 'дом', ''), { lg: 'hu' })); 
+  return r.length + ' предложений для segíteni';
+}));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
