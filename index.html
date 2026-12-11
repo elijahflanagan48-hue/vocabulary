@@ -1501,7 +1501,9 @@ const sqz=x=>String(x||'').replace(/\s+/g,'');
 const HOMO={'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','у':'y','к':'k','м':'m','т':'t','н':'h','в':'b','і':'i','ј':'j','ѕ':'s'};
 const deHomo=x=>/[a-z]/.test(x)?x.replace(/[аеорсхукмтнвіјѕ]/g,c=>HOMO[c]):x;
 const canonQ=s=>deHomo(sqz(canon(s)));
-function okAns(inp,correct,isRu){const n=canonQ(inp);if(!n)return false;const c=canonQ(correct);if(c===n||(!isRu&&n==='to'+c))return true;return isRu&&correct.split(/[,;\/]/).some(v=>canonQ(v)===n);}
+function okAns(inp,correct,isRu){const n=canonQ(inp);if(!n)return false;const c=canonQ(correct);if(c===n||(!isRu&&n==='to'+c))return true;
+  /* a note in brackets is optional: «végződni ( ik )» is answered by «végződni» */
+  if(!isRu&&/\([^)]*\)/.test(correct)){const c2=canonQ(String(correct).replace(/\([^)]*\)/g,' '));if(c2&&(c2===n||n==='to'+c2))return true;}return isRu&&correct.split(/[,;\/]/).some(v=>canonQ(v)===n);}
 /* edit distance (counts a swap of two neighbours as one slip, like "recieve") */
 function lev(a,b){
   if(Math.abs(a.length-b.length)>1)return 9;
