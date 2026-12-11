@@ -703,6 +703,20 @@ await check('венгерский: встроенный банк предлож�
   return r.length + ' предложений для segíteni';
 }));
 
+await check('венгерский: заметки в скобках, «/», заглушки valami, короткие слова', async pg => pg.evaluate(() => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  assert(okAns('végződni', 'végződni ( ik )', false) && okAns('lélegezni', 'lélegezni (ik)', false), 'заметка в скобках должна быть необязательной');
+  assert(okAns('tanár tanárnő', 'tanár / tanárnő', false) && okAns('tanár, tanárnő', 'tanár / tanárnő', false) && okAns('tanár / tanárnő', 'tanár / tanárnő', false), 'варианты через «/»');
+  assert(!okAns('tanárnő', 'tanár', false) && !okAns('végződik', 'végződni ( ik )', false), 'лишнее не засчитывается');
+  assert(HU.head('félni valamitől') === 'félni' && HU.head('tanár / tanárnő') === 'tanár' && HU.head('… vége / végén') === 'vége' && HU.head('másolat (fénymásolat') === 'másolat', 'head');
+  const f = (s, w) => !!HU.find(s, w);
+  assert(f('Fél másoktól.', 'félni valamitől') && !f('Félbe kellett hagynunk.', 'félni valamitől'), 'fél / félbe');
+  assert(f('Esik a hó.', 'hó') && f('Sok havat láttam.', 'hó') && !f('Honnan jött és hová tart?', 'hó'), 'hó / havat / hová');
+  assert(f('Tanár vagyok.', 'tanár / tanárnő'), 'слово с «/» в предложении');
+  assert(HU.strips('útlevelemet').includes('útlevél') && HU.strips('kutyáktól').includes('kutya') && HU.strips('barátommal').includes('barát'), 'снятие окончаний');
+  return 'ok';
+}));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());
