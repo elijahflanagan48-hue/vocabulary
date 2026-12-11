@@ -1503,7 +1503,11 @@ const deHomo=x=>/[a-z]/.test(x)?x.replace(/[аеорсхукмтнвіјѕ]/g,c=
 const canonQ=s=>deHomo(sqz(canon(s)));
 function okAns(inp,correct,isRu){const n=canonQ(inp);if(!n)return false;const c=canonQ(correct);if(c===n||(!isRu&&n==='to'+c))return true;
   /* a note in brackets is optional: «végződni ( ik )» is answered by «végződni» */
-  if(!isRu&&/\([^)]*\)/.test(correct)){const c2=canonQ(String(correct).replace(/\([^)]*\)/g,' '));if(c2&&(c2===n||n==='to'+c2))return true;}return isRu&&correct.split(/[,;\/]/).some(v=>canonQ(v)===n);}
+  if(!isRu&&/[()\/]/.test(correct)){
+    /* a note in brackets is optional («végződni ( ik )» → végződni); «tanár / tanárnő» may be typed with a comma or a space between the two */
+    const v=[String(correct).replace(/\([^)]*\)?/g,' ')];v.push(v[0].replace(/\s*\/\s*/g,' '),String(correct).replace(/\s*\/\s*/g,' '));
+    if(v.some(x=>{const c2=canonQ(x);return c2&&(c2===n||n==='to'+c2);}))return true;
+  }return isRu&&correct.split(/[,;\/]/).some(v=>canonQ(v)===n);}
 /* edit distance (counts a swap of two neighbours as one slip, like "recieve") */
 function lev(a,b){
   if(Math.abs(a.length-b.length)>1)return 9;
@@ -2024,6 +2028,8 @@ function speakDevice(txt,tag,v){
 }
 function speak(txt,lang){try{
   audHold();
+  /* notes in brackets and placeholders are not read aloud: «végződni ( ik )» → végződni, «tanár / tanárnő» → both */
+  if(lang==='hu'&&txt){txt=String(txt).replace(/\([^)]*\)?/g,' ').replace(/[…]|\.{2,}/g,' ').replace(/\s*[\/=]\s*/g,', ').replace(/\s+/g,' ').replace(/^[,\s]+|[,\s]+$/g,'');}
   const tag=ttsTag(lang);if(!tag)return;            /* Latin and the like: no voice to ask for */
   const pick=chosenVoice(tag),v=bestVoice(tag);
   if(IS_IOS&&navigator.onLine!==false){            /* see ttsPlay */
@@ -9855,7 +9861,8 @@ function sxBank(words){
   const cs=new Set();
   (words||S.sets.flatMap(s=>s.words||[])).forEach(w=>{if(w&&w.en&&langOf(w)==='en')sxKeys(w).forEach(k=>k&&cs.add(k[0]));});
   if(!SXB)SXB={};
-  return Promise.all([...cs].map(sxShard)).then(()=>SXB);
+  const hu=typeof HU!=='undefined'&&(words||S.sets.flatMap(s=>s.words||[])).some(w=>w&&langOf(w)==='hu');
+  return Promise.all([...cs].map(sxShard).concat(hu?[HU.bankLoad()]:[])).then(()=>SXB);
 }
 /* the key the bank is looked up by: "to steady" → steady, "bite bit bitten" → bite, "steadied" → steady */
 function sxKeys(w){
