@@ -670,6 +670,17 @@ await check('венгерский перевод: Викисловарь, анг
   return [a.main, b.main, c.main].join(', ');
 }));
 
+await check('венгерский: частотность, голос и распознавание текста', async pg => pg.evaluate(async () => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  await HU.fqLoad();
+  assert(fqBand('ház', 'hu') === 1 && fqBand('segíteni', 'hu') === 1, 'частые слова: ' + fqBand('ház', 'hu') + ' ' + fqBand('segíteni', 'hu'));
+  assert(fqBand('útlevél', 'hu') >= 3 && fqBand('útlevél', 'hu') <= 4, 'útlevél: ' + fqBand('útlevél', 'hu'));
+  assert(fqBand('fáj a torkom', 'hu') === 0, 'фраза без метки');
+  S.settings.v_hu = 'online'; assert(chosenVoice('hu-HU') === 'online', 'выбранный голос не учитывается');
+  const r = await fetch('lib/ocr/hun.traineddata.gz', { method: 'HEAD' }); assert(r.ok, 'нет модели распознавания венгерского');
+  return 'ok';
+}));
+
 await check('офлайн-файлы приложения на месте', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   const r = await fetch('sw.js').then(r => r.text());

@@ -1290,6 +1290,7 @@ const FQ_LBL=['top-1000','top-3000','top-5000','top-10,000','rare'];
 const FQ_N=[1000,3000,5000,10000];
 /* band 1–4 (top 1000 … top 10,000), 5 = rare, 0 = no label (a phrase, another language, not a word) */
 function fqBand(en,lg){
+  if(lg==='hu')return typeof HU!=='undefined'?HU.fq(en):0;
   if(lg&&lg!=='en')return 0;
   let x=String(en||'').toLowerCase().trim().replace(/^to\s+/,'').replace(/[’]/g,"'");
   if(!x)return 0;
@@ -1909,7 +1910,9 @@ const voiceId=v=>v.voiceURI||v.name;
 const rateNow=()=>(typeof RATE_OV!=='undefined'&&RATE_OV)||({slow:.72,normal:.9,fast:1.05})[S.settings.rate]||.9;
 /* the voice the person picked for this accent: a device voice, 'online', or nothing (automatic) */
 function chosenVoice(tag){
-  if(!tag||tag.split('-')[0]!=='en')return null;
+  if(!tag)return null;
+  /* other languages of the person's lists: one voice choice per language (v_hu …) */
+  if(tag.split('-')[0]!=='en'){const c=S.settings['v_'+tag.split('-')[0]];if(!c)return null;if(c==='online')return 'online';return _voices.find(v=>voiceId(v)===c||v.name===c)||null;}
   const c=S.settings[VOKEY[S.settings.accent==='us'?'us':'uk']];
   if(!c)return null;if(c==='online')return 'online';
   return _voices.find(v=>voiceId(v)===c||v.name===c)||null;
@@ -5488,6 +5491,8 @@ function settingsInner(){
        <div class="hint">${t('Automatic picks the best voice on your device. If the voice sounds odd, choose another one or the online voice.')}</div></div>
      <div class="field"><label>${t('Speech speed')}</label>
        <div class="seg3">${[['slow','Slow'],['normal','Normal'],['fast','Fast']].map(r=>`<button class="${(S.settings.rate||'normal')===r[0]?'on':''}" onclick="setRate('${r[0]}')">${t(r[1])}</button>`).join('')}</div></div>`:'';})()}
+   ${langsUsed().filter(c=>c!=='en'&&langInfo(c).tts).map(c=>`<div class="field"><label>${t('Voice')} · ${esc(langName(c))}</label>
+     <select class="inp" onchange="setVoiceL('${c}',this.value)">${voiceOptionsL(c)}</select></div>`).join('')}
    <div class="field"><label>${t('Auto-translate')}</label>
      <select class="inp" onchange="S.settings.prov=this.value;S.settings.upd=Date.now();save()">
        <option value="google" ${S.settings.prov==='google'?'selected':''}>${t('Google (fallback: MyMemory)')}</option>
@@ -5503,6 +5508,17 @@ function voiceOptions(){
   return `<option value="">${t('Automatic')}${auto&&!cur?' — '+esc(auto.name):''}</option><option value="online"${cur==='online'?' selected':''}>${t('Online voice (Google)')}</option>`+
     en.map(v=>`<option value="${esc(voiceId(v))}"${(cur&&(cur===voiceId(v)||cur===v.name))?' selected':''}>${esc(v.name)} · ${esc((v.lang||'').replace('_','-'))}</option>`).join('');
 }
+/* the voice for another language of the lists */
+function voiceOptionsL(c){
+  loadVoices();
+  const tag=ttsTag(c),cur=S.settings['v_'+c]||'';
+  const fam=_voices.filter(v=>((v.lang||'').replace('_','-').toLowerCase().split('-')[0])===c).sort((a,b)=>vScore(b)-vScore(a)||String(a.name).localeCompare(b.name));
+  const auto=bestVoice(tag);
+  return `<option value="">${t('Automatic')}${auto&&!cur?' — '+esc(auto.name):''}</option><option value="online"${cur==='online'?' selected':''}>${t('Online voice (Google)')}</option>`+
+    fam.map(v=>`<option value="${esc(voiceId(v))}"${(cur&&(cur===voiceId(v)||cur===v.name))?' selected':''}>${esc(v.name)} · ${esc((v.lang||'').replace('_','-'))}</option>`).join('');
+}
+const VSAMPLE={hu:'Szia! Így szól ez a hang.',de:'Hallo! So klingt diese Stimme.',fr:'Bonjour ! Voici cette voix.',es:'¡Hola! Así suena esta voz.',it:'Ciao! Ecco come suona questa voce.'};
+function setVoiceL(c,val){S.settings['v_'+c]=val;S.settings.upd=Date.now();save();const x=VSAMPLE[c];if(x)setTimeout(()=>speak(x,c),80);}
 function setVoice(val){const key=VOKEY[S.settings.accent==='us'?'us':'uk'];S.settings[key]=val;S.settings.upd=Date.now();save();setTimeout(()=>speak('Hello! This is how this voice sounds.','en'),80);}
 function setRate(r){S.settings.rate=r;S.settings.upd=Date.now();save();stgRefresh();speak('Hello! This is how I sound at this speed.','en');}
 function settingsSheet(){sheet(`<h2>${t('Settings')}</h2>`+settingsHtml());}
@@ -7535,7 +7551,7 @@ async function ocrWorker(lang){
   _ocr=await Tesseract.createWorker(code,1,{
     workerPath:absUrl('lib/ocr/worker.min.js'),
     corePath:absUrl('lib/ocr/'),
-    langPath:code==='eng'?absUrl('lib/ocr'):'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'+code+'/4.0.0_best_int',
+    langPath:(code==='eng'||code==='hun')?absUrl('lib/ocr'):'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'+code+'/4.0.0_best_int',
     gzip:true,
     logger:m=>{if(_ocrProg)_ocrProg(m);}
   });
@@ -11128,7 +11144,9 @@ try{if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme:dark)');mq.
 authInit();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudEnabled()){cloudPull().then(softRender);setTimeout(pingSeen,1500);}});
 setInterval(pingSeen,120000);
-setTimeout(()=>{try{sxWarm();}catch(e){}},9000);setTimeout(()=>{try{exFixAll();}catch(e){}},4000);setInterval(()=>{if(document.visibilityState==='visible')try{exFixAll();}catch(e){}},3*60000);setInterval(()=>{if(document.visibilityState==='visible')try{sxWarm();}catch(e){}},11*60000);
+setTimeout(()=>{try{sxWarm();}catch(e){}},9000);
+/* Hungarian lists: the frequency table at once, the text-recognition model quietly later (kept for offline use) */
+setTimeout(()=>{try{if(typeof HU!=='undefined'&&S.sets.some(s=>s.lang==='hu')){HU.fqLoad();if(navigator.onLine!==false)setTimeout(()=>{if(!document.hidden)fetch('lib/ocr/hun.traineddata.gz').catch(()=>{});},25000);}}catch(e){}},1500);setTimeout(()=>{try{exFixAll();}catch(e){}},4000);setInterval(()=>{if(document.visibilityState==='visible')try{exFixAll();}catch(e){}},3*60000);setInterval(()=>{if(document.visibilityState==='visible')try{sxWarm();}catch(e){}},11*60000);
 setInterval(()=>{if(cloudEnabled()&&document.visibilityState==='visible')cloudPull().then(softRender);},150000);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator){const reg=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});if(document.readyState==='complete')reg();else addEventListener('load',reg);}
