@@ -1126,6 +1126,7 @@ html[data-bg]:not([data-bg="none"]):not([data-bg="stars"]) #app .tbar,html[data-
 .anmx .c.zero{background:var(--bad-soft);color:var(--bad)}.anmx .c.lo{background:#fdeed6;color:var(--warn)}
 .anmx .c.mid{background:var(--pri-soft);color:var(--pri)}.anmx .c.hi{background:var(--ok-soft);color:var(--ok)}
 .hunote{display:inline-block;margin:2px 0 4px;color:var(--mut);font-size:13px;line-height:1.4}.hunote b{font-weight:600;color:var(--tx)}.hunote .hulem{color:var(--pri);font-weight:600;text-decoration:underline;cursor:pointer}.hunote .huen{opacity:.85}
+.accb{color:var(--warn);font-weight:800;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1278,7 +1279,7 @@ Object.assign(RU_DICT,{"Ask again sooner":"Спросить раньше","The w
 Object.assign(RU_DICT,{"Type any number from 1 to":"Введите любое число от 1 до","Enter the number of questions":"Введите количество вопросов"});
 Object.assign(RU_DICT,{"Couldn’t open saved words. Close and reopen the app.":"Не удалось открыть сохранённые слова. Закройте и снова откройте приложение."});
 Object.assign(RU_DICT,{"top-1000": "топ-1000", "top-3000": "топ-3000", "top-5000": "топ-5000", "top-10,000": "топ-10 000", "rare": "редкое", "Among the {n} most common words": "Входит в {n} самых частых слов", "A rare word: outside the 10,000 most common": "Редкое слово: не входит в 10 000 самых частых", "You mix these up": "Вы путаете эти слова", "Practise": "Разобрать", "Practise now": "Потренироваться", "or": "или", "Which word fits?": "Какое слово подходит?", "Choose the word": "Выберите слово", "You picked one instead of the other": "Вы выбирали одно вместо другого", "6 short questions, about a minute.": "6 коротких вопросов, около минуты.", "Pair sorted out": "Пара разобрана", "Well done — once more on another day and the pair is done.": "Отлично! Ещё раз в другой день, и пара будет разобрана.", "You no longer mix these up.": "Вы больше не путаете эти слова.", "Let’s go over it again later.": "Повторим ещё раз позже.", "Next pair": "Следующая пара", "Done": "Готово", "Next": "Дальше", "False friends": "Ложные друзья переводчика", "English words that look like Russian ones but mean something else": "Похожи на русские слова, но значат другое", "time": "раз", "times": "раза", "times_many": "раз"});
-Object.assign(RU_DICT,{"Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
+Object.assign(RU_DICT,{"Almost — mind the accents":"Почти — проверьте долготу и знаки над буквами","Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
 Object.assign(RU_DICT,{"Matching groups several words into one question, so the total can be smaller.":"«Подбор» объединяет несколько слов в один вопрос, поэтому вопросов может получиться меньше."});
 
 /* ---------- word frequency (English): the 10,000 most common words in dictionary form, in four bands.
@@ -1514,10 +1515,22 @@ function lev(a,b){
   return d[m][n];
 }
 /* 'ok' | 'near' | 'no'. A near miss is still wrong — it only earns a kinder message. */
+/* letters without their accents: Hungarian ő → o, á → a (long vowels and umlauts are a near miss, not a different word) */
+const unAcc=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+/* the answer with the letters whose accent was missed or wrong in bold; '' when the answer differs in more than accents */
+function accDiff(given,answer){
+  const g=sqz(canon(given)),a=String(answer||'');const ac=sqz(canon(a));
+  if(!g||g===ac||unAcc(g)!==unAcc(ac))return '';
+  let gi=0,out='';
+  for(const ch of a){const low=ch.toLowerCase();if(/\s/.test(ch)){out+=ch;continue;}
+    const gc=g[gi++]||'';out+=(gc!==low&&unAcc(gc)===unAcc(low))?`<b class="accb">${esc(ch)}</b>`:esc(ch);}
+  return out;
+}
 function checkAns(inp,correct,isRu){
   if(okAns(inp,correct,isRu))return 'ok';
   const n=canonQ(inp);if(!n)return 'no';
   const cands=isRu?correct.split(/[,;\/]/).map(canonQ).filter(Boolean):[canonQ(correct)];
+  if(!isRu&&cands.some(c=>c.length>=2&&unAcc(c)===unAcc(n)))return 'near';
   for(const c of cands){
     if(c.length>=4&&Math.abs(n.length-c.length)<=1&&lev(n,c)<=1)return 'near';
   }
@@ -6506,10 +6519,11 @@ function renderQ(box,q,o){
     if(!o.feedback){o.onDone(ok,given,near);return;}
     const f=$('#fbx');
     const cls=near?'near':(ok?'ok':'bad');
-    const title=near?t('Almost — mind the spelling'):(ok?t('Correct ✓'):t('Wrong'));
+    const acc=near&&q.type==='type'?accDiff(given,answer):'';
+    const title=near?(acc?t('Almost — mind the accents'):t('Almost — mind the spelling')):(ok?t('Correct ✓'):t('Wrong'));
     /* ok is false for a near miss now, so it takes the “Next” path like any mistake */
     const ans=esc(q.type==='tf'?(q.isTrue?t('the match is correct'):t('the match is wrong')):answer);
-    f.innerHTML=`<div class="fb ${cls}">${title}${(ok&&!near)?'':`<small>${near?t('Correct spelling: '):t('Answer: ')}${ans}</small>`}</div>`+
+    f.innerHTML=`<div class="fb ${cls}">${title}${(ok&&!near)?'':`<small>${near?t('Correct spelling: '):t('Answer: ')}${acc||ans}</small>`}</div>`+
       (ok?'':`<button class="btn pri" id="nx">${t("Next")}</button>`);
     if(!ok&&(!en2ru||q.type==='tf')){f.insertAdjacentHTML('beforeend',`<button class="spkb" id="fsp" aria-label="${t('Pronounce')}" style="margin:10px auto 0">${ic('sound',24)}</button>`);$('#fsp').onclick=()=>speak(w.en,q.lg||langOf(w));}
     if(ok)setTimeout(()=>o.onDone(ok,given,near),near?1500:620);else $('#nx').onclick=()=>o.onDone(ok,given,near);
