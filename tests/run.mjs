@@ -431,6 +431,25 @@ await check('выполненные задания: список, разбор �
   if(view.name!=='lcreview'||!/К заданию/.test(document.querySelector('#app').innerText))throw new Error('разбор не открылся или нет возврата');
 }));
 
+await check('уведомление открывает нужное задание (ученик и учитель)', async pg => pg.evaluate(async () => {
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const TID='11111111-1111-1111-1111-111111111111',SID='22222222-2222-2222-2222-222222222222',AID='33333333-3333-3333-3333-333333333333';
+  const row={id:AID,created_at:new Date().toISOString(),teacher_id:TID,student_id:SID,title:'Ссылка из пуша',lang:'en',words:[{en:'cat',ru:'кот'}],due:new Date(Date.now()+DAY).toISOString(),pct:80,kind:'words',meta:{}};
+  window.asgLoad=async()=>false;
+  // student
+  AUTH.profile={id:SID,role:'student',display_name:'S'};AUTH.user={id:SID};
+  ASG.list=[asgNorm(row)];ASG.uid=SID;
+  deepGo('a:'+AID);await sleep(300);
+  if(view.name!=='asg'||view.id!==AID)throw new Error('ученик: задание не открылось, view='+view.name);
+  // teacher
+  AUTH.profile={id:TID,role:'teacher',display_name:'T'};AUTH.user={id:TID};
+  AUTH.students=[{id:SID,display_name:'Ученик',stats:{asg:{[AID]:{b:90,n:1,d:Date.now(),u:Date.now()}}}}];
+  ASG.list=[asgNorm(row)];ASG.uid=TID;
+  deepGo('as:'+SID+':'+AID);await sleep(1200);
+  if(view.name!=='tsets'||view.sid!==SID)throw new Error('учитель: не открылась страница ученика, view='+view.name);
+  if(!/Ссылка из пуша/.test(document.body.innerText)||!/Сдано/.test(document.body.innerText))throw new Error('учитель: не открылось окно задания с результатом');
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;

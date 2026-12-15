@@ -10730,10 +10730,48 @@ function pushRow(){
 }
 /* a tap on a notification (or ?go=… in the address) opens the right screen */
 const DEEP={td:['today',{}],pw:['progress',{tab:'week',w:0}],pl:['progress',{tab:'week',w:-1}],pm:['progress',{tab:'cal',m:-1}],st:['students',{}],ow:['owner',{}]};
-function deepGo(code){const d=DEEP[code];if(!d)return false;go(d[0],Object.assign({},d[1]));return true;}
+/* v202: codes with a target — "a:<assignment id>" (a student opens his task), "as:<student id>:<assignment id>" (a teacher opens a student's task) */
+const DEEP_RE=/^(a|as):([0-9a-f-]{36})(?::([0-9a-f-]{36}))?$/i;
+let DEEP_PEND=null;
+function deepTarget(code){
+  const m=DEEP_RE.exec(String(code||''));if(!m)return false;
+  const tid=m[1]==='a'?m[2]:m[3],sid=m[1]==='as'?m[2]:null;if(!tid)return false;
+  if(!AUTH.profile)return null;
+  const a=asgMine().find(x=>x.id===tid);
+  if(!a)return null;                                   /* assignments not loaded yet — try again later */
+  if(sid&&asgIsT()){
+    const stu=(AUTH.students||[]).find(x=>x.id===sid);
+    go('tsets',{sid,sname:(stu&&stu.display_name)||''});
+    setTimeout(()=>{if(view.name==='tsets'&&asgMine().find(x=>x.id===tid))asgEdit(tid);},500);
+    return true;
+  }
+  if(!asgIsT()){go('asg',{id:tid});return true;}
+  return false;
+}
+function deepPending(){
+  if(!DEEP_PEND)return;const c=DEEP_PEND;let n=0;
+  const tick=async()=>{
+    if(DEEP_PEND!==c)return;
+    try{if(AUTH.user&&sb&&typeof asgLoad==='function')await asgLoad(false);}catch(e){}
+    const r=AUTH.user?deepTarget(c):null;
+    if(r!==null&&r!==undefined){DEEP_PEND=null;return;}
+    if(++n<20)setTimeout(tick,700);else DEEP_PEND=null;
+  };
+  setTimeout(tick,600);
+}
+function deepGo(code){
+  if(DEEP_RE.test(String(code||''))){
+    const r=deepTarget(code);
+    if(r===null){DEEP_PEND=code;deepPending();}
+    return true;
+  }
+  const d=DEEP[code];if(!d)return false;go(d[0],Object.assign({},d[1]));return true;
+}
 function deepBoot(){
   try{
-    const c=new URLSearchParams(location.search).get('go');if(!c||!DEEP[c])return false;
+    const c=new URLSearchParams(location.search).get('go');if(!c)return false;
+    if(DEEP_RE.test(c)){history.replaceState(null,'',location.pathname);DEEP_PEND=c;setTimeout(deepPending,300);return false;}
+    if(!DEEP[c])return false;
     if(c==='st'){history.replaceState(null,'',location.pathname);return false;}
     history.replaceState(null,'',location.pathname);
     view=Object.assign({name:DEEP[c][0]},DEEP[c][1]);return true;
