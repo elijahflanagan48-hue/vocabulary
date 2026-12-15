@@ -461,6 +461,24 @@ await check('реакции на новый стрик: все виды рису
   if(seen.size<8)throw new Error('мало разных реакций: '+[...seen]);
 }));
 
+await check('цветовые темы: переключаются, midnight всегда тёмная', async pg => pg.evaluate(async () => {
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const pri=()=>getComputedStyle(document.documentElement).getPropertyValue('--pri').trim();
+  setTheme('light');const seen={};
+  for(const p of ['classic','sky','cobalt','ice','indigo','midnight']){
+    setPal(p);await sleep(30);
+    if(document.documentElement.getAttribute('data-pal')!==p)throw new Error('data-pal не поставился: '+p);
+    seen[p]=pri()+'|'+document.documentElement.getAttribute('data-theme');
+  }
+  if(new Set(Object.values(seen).map(x=>x.split('|')[0])).size<6)throw new Error('цвета не различаются: '+JSON.stringify(seen));
+  if(!/dark/.test(seen.midnight))throw new Error('midnight не тёмная');
+  setPal('sky');await sleep(30);
+  if(document.documentElement.getAttribute('data-theme')!=='light')throw new Error('после midnight светлая тема не вернулась');
+  sheet(settingsHtml());await sleep(200);
+  if(document.querySelectorAll('.palsw button').length<6)throw new Error('нет выбора цветовой темы в настройках');
+  setPal('classic');
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;
