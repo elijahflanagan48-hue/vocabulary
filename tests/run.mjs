@@ -450,6 +450,17 @@ await check('уведомление открывает нужное задани
   if(!/Ссылка из пуша/.test(document.body.innerText)||!/Сдано/.test(document.body.innerText))throw new Error('учитель: не открылось окно задания с результатом');
 }));
 
+await check('реакции на новый стрик: все виды рисуются без ошибок', async pg => pg.evaluate(async () => {
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const errs=[];window.addEventListener('error',e=>errs.push(String(e.message)));
+  for(const k of ['sparks','rain','comets','fountain','halo','fireworks','cannons','meteors','lanterns','twinkle','spiral','ripples','salute']){
+    const fx=mkFx(5);celReact(fx,k,()=>({x:200,y:200}),false,x=>0);await sleep(250);fx.stop();
+  }
+  const seen=new Set();for(let i=0;i<400;i++){seen.add(celTexts(5,{streak:5,best:9,goal:10}).react);}
+  if(errs.length)throw new Error('ошибки: '+errs.join('; '));
+  if(seen.size<8)throw new Error('мало разных реакций: '+[...seen]);
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;
@@ -498,8 +509,8 @@ await check('серия: разные тексты и реакции', async pg 
   assert(heads.size >= 8, 'мало разных заголовков: ' + heads.size);
   assert(reacts.size >= 4, 'мало реакций: ' + reacts.size);
   localStorage.setItem('noeon_cel_best', '6');
-  assert(celTexts(7, { best: 7, goal: 10 }).react === 'fireworks', 'рубеж 7 дней без салюта');
-  const b = celTexts(9, { best: 9, goal: 10 }); assert(b.react === 'fountain', 'рекорд без фонтана');
+  assert(['fireworks', 'salute'].includes(celTexts(7, { best: 7, goal: 10 }).react), 'рубеж 7 дней без салюта');
+  const b = celTexts(9, { best: 9, goal: 10 }); assert(['fountain', 'cannons', 'salute'].includes(b.react), 'рекорд без фонтана');
   S.stats.streak = 12; S.stats.best = 20; S.stats.met = true; celShow(); await sleep(100);
   assert(document.querySelector('#celeb #chl') && document.querySelector('#csub').textContent.length > 5, 'нет экрана серии');
   document.querySelector('#cgo').click(); await sleep(400);

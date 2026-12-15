@@ -7257,8 +7257,9 @@ function celTexts(n,st){
     sub=fill(celPick(pool,'s'));
   }
   /* the reaction: milestones and records get the big ones, ordinary days rotate */
-  let react=kind==='mil'?'fireworks':kind==='best'?'fountain':kind==='first'||kind==='back'?'sparks':null;
-  if(!react){let lr='';try{lr=localStorage.getItem('noeon_cel_r')||'';}catch(e){}const rs=['sparks','rain','comets','fountain','halo'].filter(x=>x!==lr);react=rs[(Math.random()*rs.length)|0];}
+  const rnd1=a=>a[(Math.random()*a.length)|0];
+  let react=kind==='mil'?rnd1(['fireworks','salute']):kind==='best'?rnd1(['fountain','cannons','salute']):kind==='first'||kind==='back'?rnd1(['sparks','twinkle']):null;
+  if(!react){let lr='';try{lr=localStorage.getItem('noeon_cel_r')||'';}catch(e){}const rs=['sparks','rain','comets','fountain','halo','cannons','meteors','lanterns','twinkle','spiral','ripples'].filter(x=>x!==lr);react=rs[(Math.random()*rs.length)|0];}
   try{localStorage.setItem('noeon_cel_r',react);}catch(e){}
   return {head,sub,react};
 }
@@ -7276,6 +7277,24 @@ function celReact(fx,kind,at,mil,tm){
     const p=at();fx.later(tm(930),()=>{for(let k=0;k<3;k++)fx.later(k*260,()=>fx.burst({x:p.x,y:p.y,n:36,speed:[150+k*40,160+k*40],angle:0,spread:180,life:[1,1.4],size:[1.2,2.2],colors:k%2?P.soft:P.spark,drag:.95,kind:'spark'}));});
   }else if(kind==='fireworks'){
     for(let i=0;i<6;i++)fx.later(tm(1100+i*380),()=>{const x=W*(.15+Math.random()*.7),y=H*(.12+Math.random()*.35);sparkAt(fx,{x,y},38,true);});
+  }else if(kind==='cannons'){                       /* v203: two cannons shoot from the bottom corners towards each other */
+    for(let i=0;i<5;i++)fx.later(tm(950+i*220),()=>{
+      fx.burst({x:-6,y:H+6,n:16,speed:[420,680],angle:-58,spread:9,life:[1.5,2.3],size:[1.3,2.8],colors:P.spark,g:340,drag:.985,kind:'spark'});
+      fx.burst({x:W+6,y:H+6,n:16,speed:[420,680],angle:-122,spread:9,life:[1.5,2.3],size:[1.3,2.8],colors:P.spark,g:340,drag:.985,kind:'spark'});});
+  }else if(kind==='meteors'){                       /* shooting stars cross the sky from the upper right */
+    for(let i=0;i<7;i++)fx.later(tm(950+i*230),()=>{const x=W*(.45+Math.random()*.6),y=-10+Math.random()*H*.2;
+      fx.burst({x,y,n:14,speed:[480,640],angle:152,spread:2.5,life:[.9,1.4],size:[1.2,2.4],colors:P.spark,drag:.997,kind:'spark',jx:16,jy:2});
+      fx.burst({x,y,n:6,speed:[470,630],angle:152,spread:2,life:[1.2,1.8],size:[1.4,2.2],colors:P.soft,drag:.997,kind:'glow'});});
+  }else if(kind==='lanterns'){                      /* soft lights float up from the bottom */
+    for(let i=0;i<18;i++)fx.later(tm(950+i*130),()=>fx.burst({x:W*(.08+Math.random()*.84),y:H+10,n:1,speed:[70,140],angle:-90,spread:6,life:[3.4,4.8],size:[2.2,3.6],colors:P.soft,g:-6,drag:.995,kind:'glow',sway:26}));
+  }else if(kind==='twinkle'){                       /* stars blink on across the whole screen */
+    for(let i=0;i<30;i++)fx.later(tm(900+i*85),()=>fx.burst({x:Math.random()*W,y:Math.random()*H*.85,n:1,speed:[0,6],angle:0,spread:180,life:[.9,1.6],size:[2.2,4],colors:P.spark,drag:.9,kind:'spark'}));
+  }else if(kind==='spiral'){                        /* a whirl of light turns out of the star */
+    const p=at();for(let i=0;i<34;i++)fx.later(tm(930+i*38),()=>fx.burst({x:p.x,y:p.y,n:3,speed:[130+i*5,150+i*5],angle:i*29,spread:3,life:[1.1,1.7],size:[1.2,2.4],colors:i%3?P.spark:P.soft,drag:.955,kind:'spark'}));
+  }else if(kind==='ripples'){                       /* rings spread from the star */
+    const p=at();for(let k=0;k<5;k++)fx.later(tm(930+k*300),()=>fx.burst({x:p.x,y:p.y,n:44,speed:[170+k*12,176+k*12],angle:0,spread:180,life:[1.1,1.5],size:[1,1.8],colors:k%2?P.soft:P.spark,drag:.96,kind:'spark'}));
+  }else if(kind==='salute'){                        /* the big one: cannons, then fireworks */
+    celReact(fx,'cannons',at,mil,tm);celReact(fx,'fireworks',at,mil,x=>tm(x)+500);return;
   }
   /* the star always gives its own small sparkle, so every reaction starts from it */
   fx.later(tm(930),()=>{const p=at();sparkAt(fx,p,kind==='sparks'?(mil?46:30):14,kind==='sparks');});
