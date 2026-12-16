@@ -461,21 +461,21 @@ await check('реакции на новый стрик: все виды рису
   if(seen.size<8)throw new Error('мало разных реакций: '+[...seen]);
 }));
 
-await check('цветовые темы: классика и кобальт, старые темы падают на классику', async pg => pg.evaluate(async () => {
+await check('цветовые темы: классика, стекло, блоки, бенто; старые падают на классику', async pg => pg.evaluate(async () => {
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const pri=()=>getComputedStyle(document.documentElement).getPropertyValue('--pri').trim();
   setTheme('light');const seen={};
-  for(const p of ['classic','cobalt']){
+  for(const p of ['classic','glass','blocks','bento']){
     setPal(p);await sleep(30);
     if(document.documentElement.getAttribute('data-pal')!==p)throw new Error('data-pal не поставился: '+p);
-    seen[p]=pri();
+    seen[p]=pri()+'|'+getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
-  if(seen.classic===seen.cobalt)throw new Error('цвета не различаются');
-  setPal('midnight');await sleep(30);
+  if(new Set(Object.values(seen)).size<4)throw new Error('цвета не различаются: '+JSON.stringify(seen));
+  setPal('cobalt');await sleep(30);
   if(document.documentElement.getAttribute('data-pal')!=='classic')throw new Error('удалённая тема не упала на классику');
   if(document.documentElement.getAttribute('data-theme')!=='light')throw new Error('удалённая тема включила тёмный режим');
   sheet(settingsHtml());await sleep(200);
-  if(document.querySelectorAll('.palsw button').length!==2)throw new Error('в настройках не две темы');
+  if(document.querySelectorAll('.palsw button').length!==4)throw new Error('в настройках не четыре темы');
   setPal('classic');
 }));
 
