@@ -27,8 +27,10 @@ const exe = process.env.CHROME || (fs.existsSync('/Applications/Google Chrome.ap
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const results = []; let failed = 0;
 
-async function page() {
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+/* the three layouts (v209) */
+const SCREENS = { phone: devices['iPhone 13'], phoneland: devices['iPhone 13 landscape'], tabport: { viewport: { width: 820, height: 1180 }, screen: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, tabland: { viewport: { width: 1180, height: 820 }, screen: { width: 1180, height: 820 }, isMobile: true, hasTouch: true }, pc: { viewport: { width: 1440, height: 900 } }, pcsmall: { viewport: { width: 1024, height: 700 } } };
+async function page(dev = 'phone') {
+  const ctx = await browser.newContext({ ...SCREENS[dev], serviceWorkers: 'block' });
   const pg = await ctx.newPage();
   pg.errs = [];
   pg.on('pageerror', e => pg.errs.push(e.message));
@@ -38,8 +40,8 @@ async function page() {
   await pg.evaluate(() => { window.confirm = () => true; window.alert = () => {}; S.settings.lang = 'ru'; S.settings.theme = 'light'; });
   return pg;
 }
-async function check(name, fn) {
-  const pg = await page();
+async function check(name, fn, dev) {
+  const pg = await page(dev);
   try {
     const r = await fn(pg);
     if (pg.errs.length) throw new Error('ошибка на странице: ' + pg.errs[0]);
@@ -836,6 +838,62 @@ await check('офлайн-файлы приложения на месте', asyn
   assert(!bad.length, 'нет файлов: ' + bad.join(', '));
   return files.length + ' файлов';
 }));
+
+/* ------------------------------ v209: phone / tablet / computer ------------------------------ */
+for (const [dev, kind, pane] of [['phone', 'phone', false], ['phoneland', 'phone', false], ['tabport', 'tab', false], ['tabland', 'tab', true], ['pc', 'pc', true], ['pcsmall', 'pc', true]]) {
+  await check('раскладка ' + dev + ': меню, колонка списков, ничего не вылезает за экран', async pg => pg.evaluate(async ([seed, kind, pane]) => {
+    eval('(' + seed + ')()');
+    const de = document.documentElement, big = kind !== 'phone', nav = () => !document.querySelector('#tabs').classList.contains('hide');
+    assert(de.dataset.dev === kind, 'определилось как ' + de.dataset.dev);
+    for (const [n, p] of [['today', {}], ['vocab', {}], ['set', { id: 's1' }], ['archive', {}], ['hard', {}], ['me', {}], ['library', {}], ['text', {}]]) {
+      go(n, p); await sleep(80);
+      assert(de.scrollWidth <= innerWidth, n + ': шире экрана на ' + (de.scrollWidth - innerWidth));
+      if (big) assert(nav(), n + ': нет бокового меню');
+      assert(!!document.querySelector('#lpane') === (pane && ['set', 'archive', 'hard'].includes(n)), n + ': колонка списков');
+    }
+    go('set', { id: 's1' }); await sleep(60);
+    if (pane) assert(document.querySelector('#lpane .lp-i.on b').textContent === 'Unit 1', 'открытый список не подсвечен');
+    const vis = q => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none'; };
+    assert(vis('.fab') === !big && vis('.addw') === big, 'кнопка добавления слова');
+    launchMode('set', 's1', 'cards'); await sleep(200);
+    assert(!nav() && !document.querySelector('#lpane'), 'в упражнении видно меню');
+    render(); await sleep(60); assert(!!document.querySelector('#lpane') === pane, 'после упражнения колонка не вернулась');
+  }, [SEED.toString(), kind, pane]), dev);
+}
+await check('компьютер: колонка списков ученика у преподавателя', async pg => pg.evaluate(async ([seed, fake]) => {
+  eval('(' + seed + ')()');
+  const now = new Date().toISOString(), sets = ['A', 'B'].map((n, i) => ({ id: 'l' + i, owner_id: 'st1', name: 'List ' + n, lang: 'en', position: i, deleted: false, updated_at: now }));
+  const words = [0, 1, 2].map(i => ({ id: 'w' + i, set_id: 'l' + (i % 2), owner_id: 'st1', en: 'word' + i, ru: 'слово', ex: '', box: 0, arch: false, ok: 0, bad: 0, position: i, deleted: false, updated_at: now }));
+  const rows = { profiles: [{ id: 'st1', display_name: 'Анна', role: 'student', stats: {} }], links: [{ teacher_id: 't1', student_id: 'st1' }], sets, words };
+  eval('(' + fake + ')')(rows);
+  AUTH.user = { id: 't1' }; AUTH.profile = { id: 't1', role: 'teacher', display_name: 'T' }; AUTH.students = rows.profiles;
+  go('twords', { sid: 'st1', sname: 'Анна', setId: 'l0', setName: 'List A' }); await sleep(300);
+  const it = [...document.querySelectorAll('#lpane .lp-i')]; assert(it.length === 3, 'в колонке ' + it.length);
+  it[1].click(); await sleep(300);
+  assert(view.setId === 'l1' && document.querySelector('#lpane .on b').textContent === 'List B', 'не перешли в список B');
+  assert(document.querySelector('.addw'), 'нет кнопки «Слово»');
+}, [SEED.toString(), FAKE.toString()]), 'pc');
+await check('компьютер: упражнения с клавиатуры', async pg => {
+  await pg.evaluate(async seed => { eval('(' + seed + ')()'); go('set', { id: 's1' }); launchMode('set', 's1', 'cards'); await sleep(200); }, SEED.toString());
+  const st = () => pg.evaluate(() => document.querySelector('.stat').textContent + '|' + !!document.querySelector('#cd .tip'));
+  const want = async (w, m) => { const g = await st(); if (g !== w) throw new Error(m + ': ' + g); };
+  await want('1/8|true', 'начало'); await pg.keyboard.press(' '); await pg.waitForTimeout(400); await want('1/8|false', 'пробел');
+  await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(100); await want('2/8|true', 'стрелка вправо');
+  await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100); await want('3/8|true', 'стрелка влево');
+  await pg.evaluate(() => { render(); startLearn(false, true); }); await pg.waitForTimeout(200);
+  await pg.keyboard.press('1'); await pg.waitForTimeout(100);
+  if (!await pg.evaluate(() => document.querySelector('.opt').matches('.ok,.bad'))) throw new Error('цифра 1 не выбрала ответ');
+  await pg.evaluate(() => { render(); wordForm(S.sets[0].words[0].id); }); await pg.waitForTimeout(200);
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+  if (await pg.evaluate(() => !!document.querySelector('#scrim'))) throw new Error('Esc не закрыл окно');
+}, 'pc');
+await check('поворот планшета: раскладка меняется без потери экрана', async pg => {
+  await pg.evaluate(seed => { eval('(' + seed + ')()'); go('set', { id: 's1' }); }, SEED.toString());
+  await pg.setViewportSize({ width: 1180, height: 820 }); await pg.waitForTimeout(200);
+  if (!await pg.evaluate(() => !!document.querySelector('#lpane') && view.name === 'set')) throw new Error('после поворота нет колонки');
+  await pg.setViewportSize({ width: 820, height: 1180 }); await pg.waitForTimeout(200);
+  if (await pg.evaluate(() => !!document.querySelector('#lpane'))) throw new Error('колонка осталась');
+}, 'tabport');
 
 srv.close(); await browser.close();
 for (const [s, n, r] of results) console.log((s === 'ok' ? '✓ ' : '✗ ') + n + (r ? ' — ' + r : ''));
