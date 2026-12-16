@@ -19,6 +19,8 @@
 <script src="lib/lc-core.js?v=3"></script>
 <link rel="stylesheet" href="lib/lc.css?v=2">
 <script>(function(){try{var s=(JSON.parse(localStorage.getItem('vocab.v2')||'{}').settings)||{};var m=s.theme||'system',dark;if(m==='dark')dark=true;else if(m==='light')dark=false;else if(m==='system')dark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);else{var h=new Date().getHours();dark=h<7||h>=19;}var pl=s.pal||'classic';document.documentElement.setAttribute('data-pal',pl);document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<script>function devSet(){var h=document.documentElement,w=innerWidth,H=innerHeight,fine=!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches);
+var d=w<700||(!fine&&Math.min(w,H)<560)?'phone':(fine&&w>=1024?'pc':'tab');var o=w>H?'land':'port';var ch=h.dataset.dev!==d||h.dataset.ori!==o;h.dataset.dev=d;h.dataset.ori=o;return ch;}devSet();</script>
 <style>
 @font-face{font-family:Madefor;src:url(wixt-lat.woff2)format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Madefor;src:url(wixt-cyr.woff2)format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -1269,6 +1271,78 @@ html[data-pal="comic"] .sheet{border-top:3px solid var(--bline)}
 .palsw button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:var(--r-sm);border:1.5px solid var(--line2);background:var(--surf);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .palsw button.on{border-color:var(--pri);background:var(--pri-soft)}
 .palsw i{display:block;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
+/* ===== v209: phone / tablet / computer layouts ===== */
+.cols,.cols>.c1,.cols>.c2{display:contents}
+.brand,.dock{display:none}
+html[data-dev] #app .rangebar{margin-bottom:8px}
+/* --- phone --- */
+html[data-dev="phone"] .modes.m6{gap:8px}
+html[data-dev="phone"] .modes.m6 .mcard{padding:10px 3px 9px;gap:5px}
+html[data-dev="phone"] .modes.m6 .mcard .em{width:32px;height:32px;border-radius:10px}
+html[data-dev="phone"][data-lay="b"] #app .cols .modes{display:none}
+html[data-dev="phone"][data-lay="b"] .dock{display:block;position:fixed;left:0;right:0;bottom:0;z-index:14;padding:22px 92px calc(14px + env(safe-area-inset-bottom)) 16px;background:linear-gradient(transparent,var(--bg) 36%)}
+html[data-dev="phone"][data-lay="b"] .dock .btn{height:56px;border-radius:18px;font-size:17px}
+html[data-dev="phone"][data-lay="b"] .fab{bottom:calc(14px + env(safe-area-inset-bottom));right:16px}
+/* --- tablet and computer: shared --- */
+html:is([data-dev="tab"],[data-dev="pc"]){--side:0px;--pane:0px}
+html:is([data-dev="tab"],[data-dev="pc"]) body:has(.tabs:not(.hide)){padding-left:calc(var(--side) + var(--pane));padding-bottom:40px}
+html:is([data-dev="tab"],[data-dev="pc"]) body:has(.tabs:not(.hide)) #app{max-width:1160px}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:18px;align-items:start}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols>div{display:block;min-width:0}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst>.c1{order:-1}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst>.c2{position:sticky;top:var(--hh,70px)}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst .rangebar{position:static;box-shadow:none;height:50px;margin-bottom:10px}
+html:is([data-dev="tab"],[data-dev="pc"]) #app:has(.cols.lst .rangebar) .tbar{top:var(--hh,70px)}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst .modes.m6{grid-template-columns:1fr;gap:8px}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst .modes .mcard{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst .modes .mcard .em{width:40px;height:40px;border-radius:12px}
+html:is([data-dev="tab"],[data-dev="pc"]) .cols.lst .modes .mcard b{font-size:16px}
+html:is([data-dev="tab"],[data-dev="pc"]) #vmain{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:stretch}
+html:is([data-dev="tab"],[data-dev="pc"]) #vmain>*{grid-column:1/-1;margin:0!important}
+html:is([data-dev="tab"],[data-dev="pc"]) #vmain>.setcard{grid-column:auto}
+html:is([data-dev="tab"],[data-dev="pc"]) #vmain>.btn{justify-self:start;width:auto;padding:14px 26px}
+html:is([data-dev="tab"],[data-dev="pc"]) .scrim{align-items:center;padding:24px}
+html:is([data-dev="tab"],[data-dev="pc"]) .sheet{max-width:560px;border-radius:24px;max-height:86vh;padding-bottom:22px}
+html:is([data-dev="tab"],[data-dev="pc"]) .sheet .grip{display:none}
+html:is([data-dev="tab"],[data-dev="pc"]) .sheet{padding-top:22px}
+html:is([data-dev="tab"],[data-dev="pc"]) .fab{right:28px;bottom:28px}
+html:is([data-dev="tab"],[data-dev="pc"]) .fbk{left:auto;right:28px;bottom:100px}
+/* side navigation */
+html:is([data-dev="tab"],[data-dev="pc"]) .tabs{left:0;right:auto;top:0;bottom:0;width:var(--side);flex-direction:column;justify-content:flex-start;gap:6px;padding:calc(18px + env(safe-area-inset-top)) 10px 18px;border-top:0;border-right:1px solid var(--line)}
+html:is([data-dev="tab"],[data-dev="pc"]) .tabs.hide{transform:translateX(-105%)}
+html:is([data-dev="tab"],[data-dev="pc"]) .brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
+html:is([data-dev="tab"],[data-dev="pc"]) .brand img{width:36px;height:36px;border-radius:10px;display:block}
+html:is([data-dev="tab"],[data-dev="pc"]) .brand b{font-family:var(--ff-serif);font-size:19px;letter-spacing:.02em}
+html:is([data-dev="tab"],[data-dev="pc"]) .tab{flex:none;max-width:none;width:100%}
+html:is([data-dev="tab"],[data-dev="pc"]) .tab.on{background:var(--pri-soft)}
+html:is([data-dev="tab"],[data-dev="pc"]) .tab:hover:not(.on){background:var(--surf2);color:var(--tx)}
+html:is([data-dev="tab"],[data-dev="pc"]){--side:92px}
+html:is([data-dev="tab"],[data-dev="pc"]) .tab{padding:11px 4px;border-radius:16px}
+html:is([data-dev="tab"],[data-dev="pc"]) .brand{justify-content:center}html:is([data-dev="tab"],[data-dev="pc"]) .brand b{display:none}
+/* A on a computer: wide labelled side bar */
+html[data-dev="pc"]:not([data-lay="b"]){--side:236px}
+html[data-dev="pc"]:not([data-lay="b"]) .tabs{padding-left:14px;padding-right:14px}
+html[data-dev="pc"]:not([data-lay="b"]) .brand{justify-content:flex-start}html[data-dev="pc"]:not([data-lay="b"]) .brand b{display:block}
+html[data-dev="pc"]:not([data-lay="b"]) .tab{flex-direction:row;gap:13px;padding:12px 14px;font-size:16px;border-radius:13px}
+/* B: the column of lists */
+html.haspane{--pane:300px!important}
+#lpane{position:fixed;left:var(--side);top:0;bottom:0;width:var(--pane);overflow:auto;background:color-mix(in srgb,var(--surf) 55%,var(--bg));border-right:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 12px 20px;z-index:12}
+.lp-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px 8px}.lp-h b{font-family:var(--ff-serif);font-size:24px;letter-spacing:-.02em}
+.lp-i{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:14px;font:inherit;margin-bottom:2px}
+.lp-i:hover{background:var(--surf2)}.lp-i.on{background:var(--pri-soft)}
+.lp-i span{min-width:0;flex:1}.lp-i b{display:block;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp-i em{font-style:normal;color:var(--mut);font-size:13.5px}
+.lp-i.on b{color:var(--pri-d)}.lp-i i{width:34px;display:grid;place-items:center;color:var(--mut)}.lp-s{height:1px;background:var(--line);margin:10px}
+html.haspane .cols.lst{grid-template-columns:minmax(0,1fr)}
+html.haspane .cols.lst>.c1{order:0}html.haspane .cols.lst>.c2{position:static}
+html.haspane .cols.lst .modes.m6{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.haspane .cols.lst .modes .mcard{flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:12px 4px 11px}
+html.haspane .cols.lst .modes .mcard b{font-size:13.5px}
+/* upright tablet: words keep the full width, modes go in one row above */
+html[data-dev="tab"][data-ori="port"] .cols.lst{grid-template-columns:minmax(0,1fr)}
+html[data-dev="tab"][data-ori="port"] .cols.lst>.c1{order:0}html[data-dev="tab"][data-ori="port"] .cols.lst>.c2{position:static}
+html[data-dev="tab"][data-ori="port"] .cols.lst .modes.m6{grid-template-columns:repeat(6,minmax(0,1fr))}
+html[data-dev="tab"][data-ori="port"] .cols.lst .modes .mcard{flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:12px 3px 11px}
+html[data-dev="tab"][data-ori="port"] .cols.lst .modes .mcard b{font-size:13px}
 </style>
 </head>
 <body>
@@ -3523,7 +3597,7 @@ function syncTabs(){
   if(!nav){nav=document.createElement('nav');nav.id='tabs';nav.className='tabs hide';document.body.appendChild(nav);tabsKey='';}
   if(key!==tabsKey){
     tabsKey=key;
-    nav.innerHTML=tabs.map(([n,i,l])=>`<button class="tab" data-tab="${n}" onclick="go('${n}')"><span class="ti"></span><span>${esc(l)}</span></button>`).join('');
+    nav.innerHTML='<div class="brand"><img src="favicon-192-v3.png" alt=""><b>NOEON</b></div>'+tabs.map(([n,i,l])=>`<button class="tab" data-tab="${n}" onclick="go('${n}')"><span class="ti"></span><span>${esc(l)}</span></button>`).join('');
     nav._on={};
   }
   const act=n=>n===cur||(n==='students'&&(cur==='tsets'||cur==='twords'||cur==='tsaccess'))||(n==='text'&&(cur==='read'||cur==='tedit'))||(n==='vocab'&&(cur==='library'||cur==='libset'||cur==='libfolder'));
@@ -3535,9 +3609,23 @@ function syncTabs(){
     b.classList.toggle('on',on);
     b.querySelector('.ti').innerHTML=ic(i,21,on?'fill':'');
   });
-  const show=tabWanted&&!selMode&&!markMode;
+  const big=document.documentElement.dataset.dev!=='phone',show=big?!studyBusy&&!!S:tabWanted&&!selMode&&!markMode;paneSync(show);
   nav.classList.toggle('hide',!show);
   document.body.classList.toggle('hastabs',show);
+}
+const DEV=()=>document.documentElement.dataset.dev,LAY=()=>document.documentElement.dataset.lay||'a';
+addEventListener('resize',()=>{if(devSet()){syncTabs();hhSync();}});
+/* the column with all lists, next to the open one (wide screens) */
+function paneSync(show){
+  let p=document.getElementById('lpane');
+  const de=document.documentElement,on=show&&LAY()==='b'&&(DEV()==='pc'||(DEV()==='tab'&&de.dataset.ori==='land'))&&['set','archive','vocab','library','hard'].includes(view.name);
+  de.classList.toggle('haspane',!!on);
+  if(!on){if(p)p.remove();return;}
+  if(!p){p=document.createElement('aside');p.id='lpane';document.body.appendChild(p);}
+  const h=`<div class="lp-h"><b>${t('Vocabulary')}</b><button class="ic" aria-label="New list" onclick="newSet()">${ic('plus')}</button></div>`+
+   lists().map(s=>{const l=s.words.filter(w=>w.arch).length;return `<button class="lp-i${view.name==='set'&&view.id===s.id?' on':''}" onclick="go('set',{id:'${s.id}'})">${ringSvg(l,s.words.length,34)}<span><b>${esc(s.name)}</b><em>${active(s).length} ${t('learning')}</em></span></button>`;}).join('')+
+   `<div class="lp-s"></div><button class="lp-i${view.name==='archive'?' on':''}" onclick="go('archive')"><i>${ic('archive',19)}</i><span><b>${t('Archive')}</b></span></button><button class="lp-i${view.name==='library'?' on':''}" onclick="go('library')"><i>${ic('book',19)}</i><span><b>${t('Library')}</b></span></button>`;
+  if(p._h!==h){p._h=h;p.innerHTML=h;}
 }
 function tabBar(){tabWanted=true;syncTabs();return '';}
 const themeBtn=()=>`<button class="ic" aria-label="Theme" onclick="toggleTheme()">${themeIcon()}</button>`;
@@ -3584,8 +3672,8 @@ today(app){
   app.innerHTML=hdr(t('Today'),'',themeBtn())+
    (standalone||S.settings.hideBanner||!total?'':
      `<div class="banner"><span class="ib">${ic('phone',19)}</span><div><b>${t('Add to Home Screen.')}</b> ${t("In Safari: Share → “Add to Home Screen”. Then it’s always one tap away and works offline.")}</div><button class="x" onclick="S.settings.hideBanner=true;save();render()">×</button></div>`)+
-   asgToday()+vtTodayCard(total?(plan.lg||targetLang()):null)+hero+testBanner()+(total?cfCard(plan.lg||targetLang())+bossCard(plan.lg||targetLang()):'')+
-   (total?anTodayCard()+dayStrip()+wordsCard()+`<button class="rowlink" onclick="modesSheet()"><span>${ic('grid',19)}${t('Choose a mode')}</span>${ic('right',18)}</button>`:'')+
+   '<div class="cols"><div class="c1">'+asgToday()+vtTodayCard(total?(plan.lg||targetLang()):null)+hero+testBanner()+(total?cfCard(plan.lg||targetLang())+bossCard(plan.lg||targetLang()):'')+'</div><div class="c2">'+
+   (total?anTodayCard()+dayStrip()+wordsCard()+`<button class="rowlink" onclick="modesSheet()"><span>${ic('grid',19)}${t('Choose a mode')}</span>${ic('right',18)}</button>`:'')+'</div></div>'+
    tabBar();
   celSoon(900);
   asgKick();
@@ -3624,11 +3712,12 @@ set(app){
    ?selTbar(false,selIds.size>=items.length&&items.length)
    :(pool.length?`<div class="tbar"><span class="t">${t('Learning')} · ${items.length}</span>${dupGroups(s.id).length?`<button class="lnk" onclick="dupSheet(null,'${s.id}')">${t('Duplicates')} · ${dupGroups(s.id).length}</button>`:''}<button class="lnk" onclick="toggleMarkMode()">${ic('pen',15,2)}${t('Marker')}</button><button class="lnk" onclick="toggleSelMode()">${ic('check',16,2)}${t('Select')}</button></div>`:'');
   app.innerHTML=hdr(s.name,"go('vocab')",`<button class="ic" aria-label="Menu" onclick="setMenu()">${ic('more')}</button>`)+
-   (pool.length&&!selMode?rangeBarHtml(rctx()):'')+
+   '<div class="cols lst"><div class="c2">'+(pool.length&&!selMode?rangeBarHtml(rctx()):'')+
    (pool.length&&!selMode?modesTop('set',s.id):'')+
-   tbar+markHint()+
+   '</div><div class="c1">'+tbar+markHint()+
    (!selMode&&pool.length?sbox('filterList'):'')+
-   `<div id="list">${wordRows(items,LQ,false)}</div>`+
+   `<div id="list">${wordRows(items,LQ,false)}</div></div></div>`+
+   (!selMode&&!markMode&&pool.length?`<div class="dock"><button class="btn pri" onclick="sheet('<h2>${t('Choose a mode')}</h2>'+modesTop('set','${s.id}'))">${t('Study')}${ic('arrowRight',19)}</button></div>`:'')+
    (selMode?selBar(false):markMode?markbarHtml():`<button class="fab" aria-label="Add word" onclick="wordForm()">${ic('plus',24,2)}</button>`);
 },
 
@@ -11445,7 +11534,7 @@ setInterval(liveCheck,15000);
 /* mark the study screens, so background work leaves them alone */
 ['startSession','startCards','startLearn','runTest','startMatch','startConf'].forEach(n=>{
   const o=window[n];if(typeof o!=='function')return;
-  window[n]=function(){const r=o.apply(this,arguments);if($('#qb')||$('#app .topbar')||$('#app .pbar')||$('#app .qdot')||$('#app .tiles'))studyBusy=true;return r;};
+  window[n]=function(){const r=o.apply(this,arguments);if($('#qb')||$('#app .topbar')||$('#app .pbar')||$('#app .qdot')||$('#app .tiles')){studyBusy=true;syncTabs();}return r;};
 });
 /* ---------- boot ---------- */
 function bootApp(){
