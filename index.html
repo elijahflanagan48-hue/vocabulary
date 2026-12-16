@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="lib/lc.css?v=2">
 <script>(function(){try{var s=(JSON.parse(localStorage.getItem('vocab.v2')||'{}').settings)||{};var m=s.theme||'system',dark;if(m==='dark')dark=true;else if(m==='light')dark=false;else if(m==='system')dark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);else{var h=new Date().getHours();dark=h<7||h>=19;}var pl=s.pal||'classic';document.documentElement.setAttribute('data-pal',pl);document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 <script>function devSet(){var h=document.documentElement,w=innerWidth,H=innerHeight,fine=!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches);
-var d=w<700||(!fine&&Math.min(w,H)<560)?'phone':(fine&&w>=1024?'pc':'tab');var o=w>H?'land':'port';var ch=h.dataset.dev!==d||h.dataset.ori!==o;h.dataset.dev=d;h.dataset.ori=o;return ch;}devSet();</script>
+var d=w<700||(!fine&&Math.min(w,H)<560)?'phone':(fine&&w>=1024?'pc':'tab');var o=w>H?'land':'port';var ch=h.dataset.dev!==d||h.dataset.ori!==o;h.dataset.dev=d;h.dataset.ori=o;h.dataset.lay=d==='phone'?'a':'b';return ch;}devSet();</script>
 <style>
 @font-face{font-family:Madefor;src:url(wixt-lat.woff2)format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Madefor;src:url(wixt-cyr.woff2)format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -1343,6 +1343,73 @@ html[data-dev="tab"][data-ori="port"] .cols.lst>.c1{order:0}html[data-dev="tab"]
 html[data-dev="tab"][data-ori="port"] .cols.lst .modes.m6{grid-template-columns:repeat(6,minmax(0,1fr))}
 html[data-dev="tab"][data-ori="port"] .cols.lst .modes .mcard{flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:12px 3px 11px}
 html[data-dev="tab"][data-ori="port"] .cols.lst .modes .mcard b{font-size:13px}
+/* ===== live word card (side panel) ===== */
+#insp{display:none}
+html.hasinsp #insp{display:block;position:fixed;right:0;top:0;bottom:0;width:var(--insp);overflow:auto;background:color-mix(in srgb,var(--surf) 55%,var(--bg));border-left:1px solid var(--line);padding:16px 16px 24px;z-index:12}
+html.hasinsp body{padding-right:var(--insp)}
+html.hasinsp .fab{right:calc(var(--insp) + 24px)}
+html.hasinsp .fbk{right:calc(var(--insp) + 34px)}
+html.hasinsp .vtop{display:none}
+html.hasinsp[data-dev="pc"]{--insp:390px}html.hasinsp[data-dev="tab"]{--insp:340px}
+html.hasinsp[data-dev="tab"].haspane{--pane:212px!important}
+html.hasinsp.haspane[data-dev="pc"]{--pane:264px!important}
+html.hasinsp[data-dev="tab"] .cols.lst .modes.m6{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.hasinsp[data-dev="tab"] .cols.lst .modes .mcard{flex-direction:row;justify-content:flex-start;gap:9px;padding:7px 9px}
+html.hasinsp[data-dev="tab"] .cols.lst .modes .mcard .em{width:30px;height:30px;border-radius:9px}
+html.hasinsp[data-dev="tab"] .cols.lst .modes .mcard b{font-size:12.5px}
+html.hasinsp[data-dev="tab"] #app{padding:0 16px}
+html.hasinsp[data-dev="tab"] .lp-i{gap:9px;padding:9px 7px}html.hasinsp[data-dev="tab"] .lp-i b{font-size:14.5px}
+html.hasinsp .racts{display:none!important}
+.item.cur,.wlist .item.cur{background:var(--pri-soft);box-shadow:inset 4px 0 0 var(--pri)}
+.ihero{position:relative;background:var(--card-bg);color:var(--card-tx);border-radius:22px;padding:20px 20px 18px;margin-bottom:12px;overflow:hidden;animation:ih .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes ih{from{opacity:.35;transform:translateY(8px)}}
+.ihero .top{display:flex;align-items:center;justify-content:space-between;color:var(--card-mut);font-size:13.5px;font-weight:600;min-height:40px}
+.ihero .nav{display:flex;gap:6px}.ihero .nav button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.13);color:var(--card-tx);display:grid;place-items:center}
+.ihero .nav button:hover{background:rgba(255,255,255,.22)}
+.ihero .w{font-family:var(--ff-serif);font-size:38px;font-weight:750;letter-spacing:-.025em;line-height:1.1;margin-top:18px;overflow-wrap:anywhere;cursor:text}
+.ihero .r{font-size:19px;color:var(--card-mut);margin-top:6px;line-height:1.3}
+.ihero .bot{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.ihero .snd{width:52px;height:52px;border-radius:50%;background:#fff;color:#1a46a8;display:grid;place-items:center}
+.ihero .snd:active{transform:scale(.94)}
+.ihero .lv{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--card-mut)}
+.ihero .lv i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.22);display:inline-block;margin-right:5px}
+.ihero .lv i.on{background:#ffd98a;box-shadow:0 0 9px rgba(255,217,138,.9)}
+.hasih .vc .big{display:none}
+.ihkeys{color:var(--mut);font-size:13px;margin:12px 4px 0;text-align:center}.ihkeys kbd{font:inherit;font-weight:700;background:var(--surf);border:1px solid var(--line2);border-radius:6px;padding:2px 7px}
+/* ===== constellations ===== */
+.sky{position:relative;border-radius:22px;overflow:hidden;color:#eef4ff;background:radial-gradient(70% 120% at 82% 0%,#2c5cc9 0%,transparent 62%),radial-gradient(60% 110% at 8% 100%,#173f9c 0%,transparent 60%),#0c1f52;margin-bottom:12px}
+.sky svg:not(.i){display:block;width:100%;height:100%;position:absolute;inset:0}
+.sky .dust{opacity:.55;fill:#b9d0ff}
+.sky line{stroke:#86acf5;stroke-opacity:.28;stroke-width:1.2;vector-effect:non-scaling-stroke}.sky line.on{stroke:#ffe0a0;stroke-opacity:.8;stroke-width:1.6}
+.st{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;display:grid;place-items:center;padding:0;border-radius:50%}
+.st i{display:block;border-radius:50%;background:#a9c6ff;transition:transform .2s ease}
+.st.b0 i{width:5px;height:5px;opacity:.6}.st.b1 i{width:6px;height:6px;opacity:.85}.st.b2 i{width:8px;height:8px;background:#dbe8ff}.st.b3 i{width:9px;height:9px;background:#fff;box-shadow:0 0 8px rgba(200,222,255,.9)}
+.st.ok i{width:11px;height:11px;background:#ffe3a6;box-shadow:0 0 6px #ffd98a,0 0 18px rgba(255,205,110,.85)}
+.st.ok i{animation:tw 3.6s ease-in-out infinite}.st:nth-child(3n) i{animation-delay:-1.3s}.st:nth-child(4n) i{animation-delay:-2.4s}
+@keyframes tw{50%{box-shadow:0 0 4px #ffd98a,0 0 9px rgba(255,205,110,.5)}}
+.st em{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:13.5px;font-weight:700;color:#0c1f52;background:#fff;border-radius:9px;padding:4px 10px;opacity:0;pointer-events:none;transition:opacity .15s}
+.st:hover,.st.cur{z-index:4}.st:hover em,.st.cur em{opacity:1}.st:hover i,.st.cur i{transform:scale(1.35)}
+.st.cur::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid #fff}
+.st.low em{bottom:auto;top:26px}.st.lft em{left:0;transform:none}.st.rgt em{left:auto;right:0;transform:none}
+.skyb{height:176px}.skyb .cap{position:absolute;left:18px;bottom:13px;font-size:14px;font-weight:600;color:#c4d6ff;pointer-events:none}.skyb .cap b{font-family:var(--ff-serif);font-size:21px;color:#fff;margin-right:5px}
+.skya{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1!important;padding:8px}
+.skya .cs{position:relative;height:224px;border-radius:18px;text-align:left;transition:background .2s;color:inherit;font:inherit;padding:0}
+.skya .cs:hover{background:rgba(255,255,255,.08)}
+.skya .cs .skbx{position:absolute;left:8px;right:8px;top:8px;bottom:58px}.skya .st{pointer-events:none}.skya .st em{display:none}
+.skya .cs .nm{position:absolute;left:16px;right:12px;bottom:12px}.skya .nm b{display:block;font-size:17px;font-weight:750;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.skya .nm span{font-size:13.5px;color:#b5caf8}
+.skya .cs.add{display:grid;place-items:center;align-content:center;gap:10px;color:#c4d6ff;font-weight:700;font-size:16px;box-shadow:inset 0 0 0 1.5px rgba(160,190,255,.28);margin:10px;height:204px}
+.mini{position:relative;flex:none;border-radius:15px;background:radial-gradient(90% 90% at 85% 0%,#2c5cc9,transparent 70%),#0c1f52;overflow:hidden;margin:0}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}.mini line{stroke:#86acf5;stroke-opacity:.4;stroke-width:1.1}.mini line.on{stroke:#ffe0a0;stroke-opacity:.9}
+.mini circle{fill:#9dbcf8}.mini circle.on{fill:#ffe3a6;filter:drop-shadow(0 0 2.5px #ffcf74)}
+html[data-dev="phone"] .skyb{height:132px}
+html:is([data-dev="tab"],[data-dev="pc"]) #vmain:has(.skya)>:is(.lsc,.btn){display:none!important}
+.addw{display:none}
+html:is([data-dev="tab"],[data-dev="pc"]) .addw{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 17px 0 13px;border-radius:13px;background:var(--pri);color:var(--on-pri);font-weight:700;font-size:15.5px;flex:none}
+html:is([data-dev="tab"],[data-dev="pc"]) .addw:hover{filter:brightness(1.07)}
+html:is([data-dev="tab"],[data-dev="pc"]) .addw~*{flex:none}
+html:is([data-dev="tab"],[data-dev="pc"]) .fab{display:none}
+html.hasinsp .cols.lst .modes .mcard b{font-size:12.5px;white-space:nowrap;letter-spacing:-.03em}
+html.hasinsp[data-dev="tab"] .addw{font-size:0;gap:0;width:44px;padding:0;justify-content:center}
 </style>
 </head>
 <body>
@@ -3609,12 +3676,88 @@ function syncTabs(){
     b.classList.toggle('on',on);
     b.querySelector('.ti').innerHTML=ic(i,21,on?'fill':'');
   });
-  const big=document.documentElement.dataset.dev!=='phone',show=big?!studyBusy&&!!S:tabWanted&&!selMode&&!markMode;paneSync(show);
+  const big=document.documentElement.dataset.dev!=='phone',show=big?!studyBusy&&!!S:tabWanted&&!selMode&&!markMode;paneSync(show);inspSync();
   nav.classList.toggle('hide',!show);
   document.body.classList.toggle('hastabs',show);
 }
-const DEV=()=>document.documentElement.dataset.dev,LAY=()=>document.documentElement.dataset.lay||'a';
+const DEV=()=>document.documentElement.dataset.dev,LAY=()=>document.documentElement.dataset.lay||(DEV()==='phone'?'a':'b');
 addEventListener('resize',()=>{if(devSet()){syncTabs();hhSync();}});
+const FX=()=>document.documentElement.dataset.fx||'';
+/* ---- every list is a constellation: a word is a star, a learned word is a lit one ---- */
+function skyRnd(str){let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296;};}
+/* star places in a 0..1 box and the lines between them; the same list always gives the same figure */
+function skyMap(id,n,asp){
+  const R=skyRnd(id+'|'+n+'|'+asp),P=[];
+  const ph=R()*6.28,k=asp>3?2.1:1.2+R()*.8;
+  for(let i=0;i<n;i++){let best=null,bd=-1;
+    for(let c=0;c<14;c++){const x=asp>3?(i+.5+(R()-.5)*.9)/n:.06+R()*.88,w=.5+.3*Math.sin(ph+x*6.28*k/1.6),y=Math.min(.96,Math.max(.04,asp>3?w+(R()-.5)*.36:R()));
+      let d=9;for(const q of P)d=Math.min(d,Math.hypot((q[0]-x)*asp,q[1]-y));if(d>bd){bd=d;best=[x,y];}}
+    P.push(best);}
+  const E=[],inT=[0],out=P.map((_,i)=>i).slice(1);
+  while(out.length){let b=[9e9];for(const a of inT)for(const c of out){const d=Math.hypot((P[a][0]-P[c][0])*asp,P[a][1]-P[c][1]);if(d<b[0])b=[d,a,c];}
+    E.push([b[1],b[2]]);inT.push(b[2]);out.splice(out.indexOf(b[2]),1);}
+  return {P,E};
+}
+const skyLines=(m,on,w,h)=>m.E.map(([a,b])=>`<line class="${on(a)&&on(b)?'on':''}" x1="${m.P[a][0]*w}" y1="${m.P[a][1]*h}" x2="${m.P[b][0]*w}" y2="${m.P[b][1]*h}"/>`).join('');
+function skyDust(id,n){const R=skyRnd('d'+id);let o='';for(let i=0;i<n;i++)o+=`<circle class="dust" cx="${R()*1000}" cy="${R()*400}" r="${.6+R()*1.1}"/>`;return `<svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">${o}</svg>`;}
+function skyFig(s,cap,asp,click){
+  const ws=s.words.slice(0,cap),m=skyMap(s.id,ws.length,asp),on=i=>ws[i].arch;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${skyLines(m,on,100,100)}</svg>`+
+   ws.map((w,i)=>{const [x,y]=m.P[i],c=`st ${w.arch?'ok':'b'+Math.min(3,w.box||0)}${x<.12?' lft':x>.88?' rgt':''}${y<.34?' low':''}`,st=`left:${x*100}%;top:${y*100}%`;
+    return click?`<button class="${c}" data-w="${w.id}" style="${st}" aria-label="${esc(w.en)}" onclick="wordForm('${w.id}')"><i></i><em>${esc(w.en)}</em></button>`:`<span class="${c}" style="${st}"><i></i></span>`;}).join('');
+}
+function skyBand(s){
+  if(!/sky|both/.test(FX())||!s.words.length||selMode)return '';
+  const l=s.words.filter(w=>w.arch).length;
+  return `<div class="sky skyb">${skyDust(s.id,70)}<div style="position:absolute;left:22px;right:22px;top:24px;bottom:48px">${skyFig(s,DEV()==='phone'?26:70,DEV()==='phone'?4.5:6,true)}</div><div class="cap"><b>${l} / ${s.words.length}</b>${t('learned')}</div></div>`;
+}
+function skyAll(){
+  if(!/sky|both/.test(FX())||DEV()==='phone')return '';
+  return `<div class="sky skya">${skyDust('all',110)}${lists().map(s=>{const l=s.words.filter(w=>w.arch).length;return `<button class="cs" onclick="go('set',{id:'${s.id}'})"><div class="skbx">${s.words.length?skyFig(s,34,1.35,false):''}</div><div class="nm"><b>${esc(s.name)}</b><span>${l} / ${s.words.length} ${t('learned')}</span></div></button>`;}).join('')}<button class="cs add" onclick="newSet()">${ic('plus',24)}${t('New list')}</button></div>`;
+}
+function listIcon(s,l,sz){
+  if(!/sky|both/.test(FX()))return ringSvg(l,s.words.length,sz);
+  const n=Math.min(9,Math.max(4,s.words.length)),m=skyMap(s.id,n,1),lit=s.words.length?Math.round(l/s.words.length*n):0,z=(sz||46)+8,on=i=>i<lit;
+  /* light the stars along the figure, not at random */
+  const ord=[0];m.E.forEach(e=>ord.push(e[1]));const pos=i=>ord.indexOf(i);
+  return `<div class="mini" style="width:${z}px;height:${z}px"><svg viewBox="-12 -12 124 124"><g style="stroke-width:3">${skyLines(m,i=>on(pos(i)),100,100).replace(/<line/g,'<line style="stroke-width:3"')}</g>${m.P.map((q,i)=>`<circle class="${on(pos(i))?'on':''}" cx="${q[0]*100}" cy="${q[1]*100}" r="${on(pos(i))?7:4.5}"/>`).join('')}</svg></div>`;
+}
+/* ---- the live word card: on wide screens the open word stays next to the list ---- */
+const inspOn=()=>/live|both/.test(FX())&&!studyBusy&&!selMode&&!markMode&&(DEV()==='pc'||(DEV()==='tab'&&document.documentElement.dataset.ori==='land'))&&view.name==='set'&&!!(curSet()&&active(curSet()).length);
+const vwShown=()=>!!($('#scrim')||document.documentElement.classList.contains('hasinsp'));
+function heroHtml(w,lg){
+  const ids=setSliceOf(curSet()||{words:[]}).map(x=>x.w.id),i=ids.indexOf(w.id);
+  return `<div class="ihero"><div class="top"><span>${i>=0?(i+1)+' / '+ids.length:(w.arch?t('Archive'):'')}</span><span class="nav"><button aria-label="Previous" onclick="inspStep(-1)">${ic('left',19)}</button><button aria-label="Next" onclick="inspStep(1)">${ic('right',19)}</button></span></div>
+   <div class="w" onclick="vwWord()">${esc(w.en)}</div><div class="r">${esc(w.ru||'')}</div>
+   <div class="bot"><span class="lv"><span>${[1,2,3].map(k=>`<i class="${w.arch||(w.box||0)>=k?'on':''}"></i>`).join('')}</span></span><button class="snd" aria-label="Pronounce" onclick="speakWord('${w.id}')">${ic('sound',22)}</button></div></div>`;
+}
+function vwOut(html,w,lg){
+  const live=/live|both/.test(FX())&&view.name==='set';
+  if(live)html='<div class="hasih">'+heroHtml(w,lg)+html+'</div>';
+  if(!inspOn())return sheet(html);
+  let p=$('#insp');if(!p){p=document.createElement('aside');p.id='insp';document.body.appendChild(p);}
+  const y=p.scrollTop,same=p._w===w.id;p._w=w.id;
+  p.innerHTML=html+(DEV()==='pc'?`<div class="ihkeys"><kbd>↑</kbd> <kbd>↓</kbd> листать слова · <kbd>пробел</kbd> озвучить</div>`:'');
+  if(same){p.querySelector('.ihero').style.animation='none';p.scrollTop=y;}else p.scrollTop=0;
+  document.documentElement.classList.add('hasinsp');inspMark();
+}
+function inspMark(){const id=$('#insp')&&inspOn()?$('#insp')._w:'';$$('.item.cur,.st.cur').forEach(e=>e.classList.remove('cur'));if(id){$$(`.item[data-id="${id}"],.st[data-w="${id}"]`).forEach(e=>e.classList.add('cur'));}}
+function inspSync(){
+  const de=document.documentElement;
+  if(!inspOn()){de.classList.remove('hasinsp');const p=$('#insp');if(p)p.remove();return;}
+  const its=setSliceOf(curSet()),p=$('#insp'),f=p&&findWord(p._w);
+  if(!f||f.s.id!==view.id){if(its.length)wordView(its[0].w.id);}else inspMark();
+}
+function inspStep(d){
+  const ids=setSliceOf(curSet()).map(x=>x.w.id);if(!ids.length)return;
+  const i=ids.indexOf(VW.id),n=ids[i<0?0:(i+d+ids.length)%ids.length];wordView(n);
+  if(inspOn()){const e=$(`.item[data-id="${n}"]`);if(e){const b=e.getBoundingClientRect();if(b.top<170||b.bottom>innerHeight-30)window.scrollBy({top:b.top-innerHeight*.45,behavior:'smooth'});}}
+}
+document.addEventListener('keydown',e=>{
+  if(!inspOn()||$('#scrim')||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||''))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();inspStep(e.key==='ArrowDown'?1:-1);}
+  else if(e.key===' '&&VW.id){e.preventDefault();speakWord(VW.id);}
+});
 /* the column with all lists, next to the open one (wide screens) */
 function paneSync(show){
   let p=document.getElementById('lpane');
@@ -3623,7 +3766,7 @@ function paneSync(show){
   if(!on){if(p)p.remove();return;}
   if(!p){p=document.createElement('aside');p.id='lpane';document.body.appendChild(p);}
   const h=`<div class="lp-h"><b>${t('Vocabulary')}</b><button class="ic" aria-label="New list" onclick="newSet()">${ic('plus')}</button></div>`+
-   lists().map(s=>{const l=s.words.filter(w=>w.arch).length;return `<button class="lp-i${view.name==='set'&&view.id===s.id?' on':''}" onclick="go('set',{id:'${s.id}'})">${ringSvg(l,s.words.length,34)}<span><b>${esc(s.name)}</b><em>${active(s).length} ${t('learning')}</em></span></button>`;}).join('')+
+   lists().map(s=>{const l=s.words.filter(w=>w.arch).length;return `<button class="lp-i${view.name==='set'&&view.id===s.id?' on':''}" onclick="go('set',{id:'${s.id}'})">${listIcon(s,l,34)}<span><b>${esc(s.name)}</b><em>${active(s).length} ${t('learning')}</em></span></button>`;}).join('')+
    `<div class="lp-s"></div><button class="lp-i${view.name==='archive'?' on':''}" onclick="go('archive')"><i>${ic('archive',19)}</i><span><b>${t('Archive')}</b></span></button><button class="lp-i${view.name==='library'?' on':''}" onclick="go('library')"><i>${ic('book',19)}</i><span><b>${t('Library')}</b></span></button>`;
   if(p._h!==h){p._h=h;p.innerHTML=h;}
 }
@@ -3686,9 +3829,9 @@ vocab(app){
   app.innerHTML=hdr(t('Vocabulary'),'',`<button class="ic" aria-label="New list" onclick="newSet()">${ic('plus')}</button>`)+
    (S.sets.length?sbox('vocabSearch')+'<div id="vres"></div>':'')+'<div id="vmain">'+
    (S.sets.length?
-     lists().map(s=>{const a=active(s).length,learned=s.words.filter(w=>w.arch).length;return(
-       `<div class="setcard" onclick="go('set',{id:'${s.id}'})">
-         ${ringSvg(learned,s.words.length)}
+     skyAll()+lists().map(s=>{const a=active(s).length,learned=s.words.filter(w=>w.arch).length;return(
+       `<div class="setcard lsc" onclick="go('set',{id:'${s.id}'})">
+         ${listIcon(s,learned)}
          <div class="t"><div class="nm">${esc(s.name)}</div>
          <div class="meta">${multi?esc(langName(setLangOf(s)))+' · ':''}${a} ${t('learning')}${learned?` · ${learned} ${t('learned')}`:''}</div></div>
          ${ic('right',18)}</div>`)}).join('')+
@@ -3711,10 +3854,10 @@ set(app){
   const tbar=selMode
    ?selTbar(false,selIds.size>=items.length&&items.length)
    :(pool.length?`<div class="tbar"><span class="t">${t('Learning')} · ${items.length}</span>${dupGroups(s.id).length?`<button class="lnk" onclick="dupSheet(null,'${s.id}')">${t('Duplicates')} · ${dupGroups(s.id).length}</button>`:''}<button class="lnk" onclick="toggleMarkMode()">${ic('pen',15,2)}${t('Marker')}</button><button class="lnk" onclick="toggleSelMode()">${ic('check',16,2)}${t('Select')}</button></div>`:'');
-  app.innerHTML=hdr(s.name,"go('vocab')",`<button class="ic" aria-label="Menu" onclick="setMenu()">${ic('more')}</button>`)+
-   '<div class="cols lst"><div class="c2">'+(pool.length&&!selMode?rangeBarHtml(rctx()):'')+
+  app.innerHTML=hdr(s.name,"go('vocab')",`${selMode||markMode?'':`<button class="addw" onclick="wordForm()">${ic('plus',19,2.2)}${t('Word')}</button>`}<button class="ic" aria-label="Menu" onclick="setMenu()">${ic('more')}</button>`)+
+   '<div class="cols lst"><div class="c2">'+skyBand(s)+(pool.length&&!selMode?rangeBarHtml(rctx()):'')+
    (pool.length&&!selMode?modesTop('set',s.id):'')+
-   '</div><div class="c1">'+tbar+markHint()+
+   '</div><div class="c1">'+(DEV()==='tab'&&document.documentElement.dataset.ori==='land'&&FX()==='both'?'':'')+tbar+markHint()+
    (!selMode&&pool.length?sbox('filterList'):'')+
    `<div id="list">${wordRows(items,LQ,false)}</div></div></div>`+
    (!selMode&&!markMode&&pool.length?`<div class="dock"><button class="btn pri" onclick="sheet('<h2>${t('Choose a mode')}</h2>'+modesTop('set','${s.id}'))">${t('Study')}${ic('arrowRight',19)}</button></div>`:'')+
@@ -6662,7 +6805,7 @@ function vwDraw(first){
   const hf=VW.huf;
   const hufBlock=hf&&hf.rows&&hf.rows.length?`<details class="hufm"${S.settings.hufOpen?' open':''} ontoggle="S.settings.hufOpen=this.open;save()"><summary>${t('Forms')}${hf.head&&hf.head!==String(w.en).toLowerCase().trim()?` · <b>${esc(hf.head)}</b>`:''}</summary><div class="hufg">${hf.rows.map(r=>`<span class="k">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`).join('')}</div></details>`:'';
   const famBlock=VW.fam.length?`<div class="bh"><h4>${t('Word family')}</h4></div>${famHtml(VW.fam,null,'vwFam').replace(/^<div class="lab">[^<]*<\/div>/,'')}`:'';
-  sheet(`<div class="vtop"><span class="k">${t('Word')}</span><span class="auto">${CKS} ${t('Saved automatically')}</span></div>
+  vwOut(`<div class="vtop"><span class="k">${t('Word')}</span><span class="auto">${CKS} ${t('Saved automatically')}</span></div>
    <div class="vc">
     ${VW.word?`<input class="inp bigin" id="vWord" value="${esc(w.en)}" onblur="vwWordDone()" onkeydown="if(event.key==='Enter')this.blur()" autocapitalize="none" autocorrect="off" spellcheck="false">`:`<div class="big" onclick="vwWord()">${esc(w.en)}</div>`}
     ${ipa?`<div class="ipa">${ipa}</div>`:''}
@@ -6676,16 +6819,16 @@ function vwDraw(first){
     ${famBlock}
    </div>
    <div class="row2">${w.arch?`<button class="btn ghost" onclick="toggleArch('${w.id}')">${ic('reset')}${t('To learning')}</button>`:`<button class="btn ghost" onclick="toggleArch('${w.id}')">${ic('archive')}${t('To Archive')}</button>`}
-     <button class="btn danger ghost" onclick="delWord()">${t('Delete')}</button></div>`);
+     <button class="btn danger ghost" onclick="delWord()">${t('Delete')}</button></div>`,w,lg);
   if(VW.tr){trSetup({en:'vEn',ru:'vRu',ex:'vEx',st:'vTrSt',chips:'vChips',exch:'vExChips',lang:lg,after:vwAfter});}
   else if(VW.ex){trSetup({en:'vEn',ru:'vRu',ex:'vEx',st:'vTrSt',chips:'vChips',exch:'vExChips',lang:lg,after:vwAfter});}
 }
 async function vwLoad(){
   const f=findWord(VW.id);if(!f)return;const w=f.w,lg=setLangOf(f.s);
-  if(lg==='hu'&&typeof HU!=='undefined'){const id=w.id;const r=await HU.forms(w.en).catch(()=>null);if(r&&VW.id===id&&$('#scrim')){VW.huf=r;if(!VW.tr&&!VW.ex&&!VW.word)vwDraw();}return;}
+  if(lg==='hu'&&typeof HU!=='undefined'){const id=w.id;const r=await HU.forms(w.en).catch(()=>null);if(r&&VW.id===id&&vwShown()){VW.huf=r;if(!VW.tr&&!VW.ex&&!VW.word)vwDraw();}return;}
   if(lg!=='en')return;
   const [d,fam]=await Promise.all([dictLookup(w.en).catch(()=>null),famOf(w.en).catch(()=>[])]);
-  if(VW.id!==w.id||!$('#scrim'))return;
+  if(VW.id!==w.id||!vwShown())return;
   VW.fam=fam;VW.tags=d&&d.pos?(POS_DICT[d.pos]||''):'';
   if(d&&!w.ipa&&ipaStr(d)){w.ipa=ipaStr(d);touch(w);save();}
   if(!VW.tr&&!VW.ex&&!VW.word)vwDraw();
@@ -6723,7 +6866,7 @@ async function vwFam(b){
   b.classList.add('busy');
   const n=await addFamily(f.s,[w],setLangOf(f.s));
   b.classList.remove('busy');
-  if(n&&$('#scrim')&&VW.id===f.w.id&&!VW.tr&&!VW.ex)vwDraw();
+  if(n&&vwShown()&&VW.id===f.w.id&&!VW.tr&&!VW.ex)vwDraw();
 }
 
 /* ---------- questions engine ---------- */
