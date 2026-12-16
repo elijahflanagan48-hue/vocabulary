@@ -461,21 +461,30 @@ await check('реакции на новый стрик: все виды рису
   if(seen.size<8)throw new Error('мало разных реакций: '+[...seen]);
 }));
 
-await check('цветовые темы: классика, стекло, блоки, бенто; старые падают на классику', async pg => pg.evaluate(async () => {
+await check('дизайны: шесть тем в «Персонализации», старые падают на классику', async pg => pg.evaluate(async () => {
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const pri=()=>getComputedStyle(document.documentElement).getPropertyValue('--pri').trim();
   setTheme('light');const seen={};
-  for(const p of ['classic','glass','blocks','bento']){
+  for(const p of ['classic','glass','blocks','bento','pixel','comic']){
     setPal(p);await sleep(30);
     if(document.documentElement.getAttribute('data-pal')!==p)throw new Error('data-pal не поставился: '+p);
     seen[p]=pri()+'|'+getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
-  if(new Set(Object.values(seen)).size<4)throw new Error('цвета не различаются: '+JSON.stringify(seen));
+  if(new Set(Object.values(seen)).size<6)throw new Error('цвета не различаются: '+JSON.stringify(seen));
   setPal('cobalt');await sleep(30);
   if(document.documentElement.getAttribute('data-pal')!=='classic')throw new Error('удалённая тема не упала на классику');
   if(document.documentElement.getAttribute('data-theme')!=='light')throw new Error('удалённая тема включила тёмный режим');
-  sheet(settingsHtml());await sleep(200);
-  if(document.querySelectorAll('.palsw button').length!==4)throw new Error('в настройках не четыре темы');
+  settingsSheet();await sleep(200);
+  if(document.querySelector('#scrim .palsw'))throw new Error('темы всё ещё в основных настройках');
+  if(!document.querySelector('#scrim .stg .seg3 button[onclick="setTheme(\'dark\')"]'))throw new Error('в настройках нет переключателя день/ночь');
+  document.querySelector('#scrim .stg-cust').click();await sleep(200);
+  if(document.querySelectorAll('#scrim .stgc .palsw button').length!==6)throw new Error('в персонализации не шесть дизайнов');
+  if(document.querySelectorAll('#scrim .stgc .bgsw').length!==2)throw new Error('в персонализации нет фонов дня и ночи');
+  document.querySelector('#scrim .stgc .palsw button:nth-child(5)').click();await sleep(100);
+  if(document.documentElement.getAttribute('data-pal')!=='pixel')throw new Error('выбор дизайна не сработал');
+  if(!document.querySelector('#scrim .stgc .palsw button:nth-child(5).on'))throw new Error('выбранный дизайн не подсветился');
+  document.querySelector('#scrim h2 button').click();await sleep(200);
+  if(!document.querySelector('#scrim .stg'))throw new Error('кнопка «назад» не вернула к настройкам');
   setPal('classic');
 }));
 
