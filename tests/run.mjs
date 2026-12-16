@@ -488,6 +488,59 @@ await check('дизайны: шесть тем в «Персонализации
   setPal('classic');
 }));
 
+await check('синхронизация серии: устройство после перерыва не обнуляет серию другого', async pg => pg.evaluate(async () => {
+  const D=86400000,k0=dayKey(),k1=dayKey(new Date(Date.now()-D)),k3=dayKey(new Date(Date.now()-3*D));
+  const set=o=>{S.stats=Object.assign({},DEF_STATS,{goal:10},o);};
+  const ids=n=>Array.from({length:n},(_,i)=>'x'+i);
+  // 1) этот телефон открыли после перерыва: сам обнулил серию и уже выполнил цель сегодня; другой телефон вчера дошёл до 29
+  set({day:k0,ids:ids(10),met:true,streak:1,best:5});
+  mergeStats({day:k1,ids:ids(12),met:true,streak:29,best:29});
+  if(S.stats.streak!==30)throw new Error('1: ожидали 30, вышло '+S.stats.streak);
+  // 2) наоборот: у нас вчерашние 29, другой телефон прислал «сегодня, обнулено, цель выполнена»
+  set({day:k1,ids:ids(12),met:true,streak:29,best:29});
+  mergeStats({day:k0,ids:ids(10).map(x=>'y'+x),met:true,streak:1,best:5});
+  if(S.stats.streak!==30||S.stats.day!==k0)throw new Error('2: ожидали 30 сегодня, вышло '+S.stats.streak+' '+S.stats.day);
+  // 3) другой телефон обнулил серию сегодня, но ещё не занимался — серия 29 остаётся, день не засчитан
+  set({day:k1,ids:ids(12),met:true,streak:29,best:29});
+  mergeStats({day:k0,ids:[],met:false,streak:0,best:5});
+  if(S.stats.streak!==29||S.stats.met)throw new Error('3: ожидали 29 без засчитанного дня, вышло '+S.stats.streak+' met='+S.stats.met);
+  // 4) один и тот же день: прогресс складывается, цель выполняется по сумме слов
+  set({day:k0,ids:ids(6),met:false,streak:29,best:29});
+  mergeStats({day:k0,ids:ids(10).slice(4).map(x=>'z'+x),met:false,streak:29,best:29});
+  if(!S.stats.met||S.stats.streak!==30)throw new Error('4: сумма слов должна выполнить цель: '+S.stats.streak+' met='+S.stats.met);
+  // 5) настоящий пропуск (3 дня назад) не воскрешает серию
+  set({day:k0,ids:[],met:false,streak:0,best:10});
+  mergeStats({day:k3,ids:ids(10),met:true,streak:10,best:10});
+  if(S.stats.streak!==0)throw new Error('5: старая серия не должна воскреснуть: '+S.stats.streak);
+  // 6) повтор того же слияния ничего не меняет
+  set({day:k0,ids:ids(10),met:true,streak:30,best:30});
+  if(mergeStats({day:k0,ids:ids(10),met:true,streak:30,best:30}))throw new Error('6: одинаковые данные отмечены как изменение');
+}));
+
+await check('синхронизация: удалённое слово не возвращается из облака, пока сервер не подтвердил', async pg => pg.evaluate(async () => {
+  const now=new Date().toISOString();
+  S.sets=[{id:'tset1',name:'T',lang:'en',words:[{id:'tw1',en:'a',ru:'а',synced:true,upd:1},{id:'tw2',en:'b',ru:'б',synced:true,upd:1}],upd:1,synced:true}];
+  localStorage.removeItem('vocab-tomb');
+  tombAdd('w','tw1');S.sets[0].words=S.sets[0].words.filter(w=>w.id!=='tw1');
+  const row=(id,en)=>({id,set_id:'tset1',owner_id:'me',en,ru:'',ex:'',ipa:'',due:0,rep:0,box:0,arch:false,position:0,updated_at:now});
+  mergeCloud([{id:'tset1',name:'T',lang:'en',updated_at:new Date(1).toISOString()}],[row('tw1','a'),row('tw2','b')],true);
+  const ids=S.sets[0].words.map(w=>w.id);
+  if(ids.indexOf('tw1')>=0)throw new Error('удалённое слово вернулось: '+ids);
+  if(ids.indexOf('tw2')<0)throw new Error('пропало живое слово');
+  tombDel('w','tw1');
+  if(Object.keys(tombs().w).length)throw new Error('отметка не снялась');
+}));
+
+await check('синхронизация: отправка во время загрузки не теряется', async pg => pg.evaluate(async () => {
+  const saved=window.cloudEnabled;
+  PUSHAGAIN=false;syncing=true;
+  window.cloudEnabled=()=>true;
+  const realEns=window.ensureAuth;window.ensureAuth=async()=>true;
+  try{await cloudPush();}finally{syncing=false;window.ensureAuth=realEns;window.cloudEnabled=saved;}
+  if(!PUSHAGAIN)throw new Error('отправка, пришедшая во время загрузки, не запомнена');
+  PUSHAGAIN=false;
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;

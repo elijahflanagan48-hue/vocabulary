@@ -2614,7 +2614,7 @@ function missingLangCol(e){
 const withLang=(rows,sets)=>noLangCol?rows:rows.map((r,i)=>Object.assign({},r,{lang:setLangOf(sets[i])}));
 
 /* ---- cross-device sync of streak, daily goal and settings (jsonb on profiles) ---- */
-let pushErr='',PULLAGAIN=false;
+let pushErr='',PULLAGAIN=false,PUSHAGAIN=false;
 let noPrefsSync=false,noSettingsCol=false,statsSyncedUpd=-1,settingsSyncedUpd=-1,prefsErr='';
 function errText(e){return ((e&&(e.message||e.details||e.hint||e.code||''))+'').toLowerCase();}
 function colMissing(e){const m=errText(e);return m.indexOf('column')>=0||m.indexOf('schema')>=0||m.indexOf('does not exist')>=0||m.indexOf('not found')>=0;}
@@ -2633,6 +2633,22 @@ function pingSeen(){
     pushPrefs(AUTH.user.id).catch(()=>{});
   }catch(e){}
 }
+/* v208: the state a stats record would have on day k (same rules as rollDay, for any target day) */
+function dayDate(k){const p=String(k||'').split('-');return new Date(+p[0]||1970,(+p[1]||1)-1,+p[2]||1,12);}
+function rollTo(o,k){
+  const x={day:String(o.day||''),ids:Array.isArray(o.ids)?o.ids.slice():[],met:!!o.met,streak:+o.streak||0,
+    rs:(o.rs&&typeof o.rs==='object')?{n:+o.rs.n||0,day:String(o.rs.day||''),done:!!o.rs.done}:null};
+  if(!x.day||x.day===k||dayNum(x.day)>dayNum(k))return x;
+  const d=dayDate(k),y=dayKey(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1,12)),y2=dayKey(new Date(d.getFullYear(),d.getMonth(),d.getDate()-2,12));
+  const oneGap=(x.day===y2&&x.met)||(x.day===y&&!x.met&&x.streak>0);
+  const rs=(oneGap&&x.streak>0)?{n:x.streak,day:k,done:false}:null;
+  return {day:k,ids:[],met:false,streak:(x.day===y&&x.met)?x.streak:0,rs};
+}
+function rsPick(a,b,k){
+  a=a&&a.day===k?a:null;b=b&&b.day===k?b:null;
+  if(!a||!b)return a||b||null;
+  return {n:Math.max(+a.n||0,+b.n||0),day:k,done:!!(a.done||b.done)};
+}
 /* combine another device's stats into ours without ever losing a streak */
 function mergeStats(r){
   if(!r||typeof r!=='object')return false;
@@ -2640,21 +2656,28 @@ function mergeStats(r){
   const l=S.stats;let ch=false;
   const best=Math.max(l.best||0,r.best||0);
   if(best!==(l.best||0)){l.best=best;ch=true;}
+  /* v208: both sides are first brought to the same (later) day by the same rules as rollDay, then combined.
+     A device that was opened after a few days away rolls its own old day first (streak 0) — the other
+     device's chain must still win, and today's goal reached on either device adds one day on top of it. */
   const ln=dayNum(l.day),rn=dayNum(r.day);
-  if(rn>ln){                                  /* the other device has a more recent day */
-    l.day=r.day;l.ids=Array.isArray(r.ids)?r.ids.slice():[];l.met=!!r.met;l.streak=r.streak||0;l.rs=(r.rs&&typeof r.rs==='object')?{n:+r.rs.n||0,day:String(r.rs.day||''),done:!!r.rs.done}:null;ch=true;
-  }else if(rn===ln&&rn>0){                     /* same day on both — combine the progress */
-    const set=new Set(l.ids||[]);let grew=false;
-    (r.ids||[]).forEach(x=>{if(!set.has(x)){set.add(x);grew=true;}});
-    if(grew){l.ids=[...set];ch=true;}
-    if(r.met&&!l.met){l.met=true;ch=true;}
-    if(r.rs&&typeof r.rs==='object'&&r.rs.day===l.day){
-      if(!l.rs||l.rs.day!==l.day){l.rs={n:+r.rs.n||0,day:l.day,done:!!r.rs.done};ch=true;}
-      else if(r.rs.done&&!l.rs.done){l.rs.done=true;ch=true;}
+  if(rn>0){
+    const K=rn>ln?String(r.day):l.day;
+    const R=rollTo(r,K),L=ln>0?rollTo(l,K):null;
+    const goal=l.goal||r.goal||10;
+    let ids,met,streak,rs;
+    if(!L){ids=R.ids.slice();met=R.met;streak=R.streak;rs=R.rs;}
+    else{
+      const set=new Set(L.ids);R.ids.forEach(x=>set.add(x));ids=[...set];
+      met=L.met||R.met||ids.length>=goal;
+      const base=Math.max(L.streak-(L.met?1:0),R.streak-(R.met?1:0),0);
+      streak=base+(met?1:0);
+      rs=rsPick(L.rs,R.rs,K);
     }
-    const st=Math.max(l.streak||0,r.streak||0);
-    if(st!==(l.streak||0)){l.streak=st;ch=true;}
-    try{const b=l.ids.length;if(rsOpen()&&b>=2*(l.goal||10)){rsCheck();ch=true;}}catch(e){}
+    const sig=o=>JSON.stringify([o.day,(o.ids||[]).length,!!o.met,o.streak||0,o.rs||null]);
+    const before=sig(l);
+    l.day=K;l.ids=ids;l.met=met;l.streak=streak;l.rs=rs;
+    if(sig(l)!==before)ch=true;
+    try{if(rsOpen()&&l.ids.length>=2*(l.goal||10)){rsCheck();ch=true;}}catch(e){}
   }
   if(r.goal&&(r.upd||0)>(l.upd||0)&&r.goal!==l.goal){l.goal=r.goal;ch=true;}
   /* pairs that get mixed up: each pair keeps whichever device changed it last */
@@ -2774,13 +2797,14 @@ let _pushTimer=null;
 function cloudKick(){
   if(!cloudEnabled())return;
   clearTimeout(_pushTimer);
-  _pushTimer=setTimeout(()=>{cloudPush();},1400);
+  _pushTimer=setTimeout(()=>{cloudPush();},700);
 }
 /* send only what actually changed — a whole library per answer is wasteful */
 async function cloudPush(){
   if(!cloudEnabled())return;
   await ensureAuth();
-  if(syncing)return;
+  if(syncing){PUSHAGAIN=true;return;}
+  flushTombs();
   const dirtySets=S.sets.filter(s=>!s.synced);
   const dirtyWords=[];
   S.sets.forEach(s=>s.words.forEach((w,i)=>{if(!w.synced)dirtyWords.push({w,s,i});}));
@@ -2829,6 +2853,7 @@ async function cloudPush(){
   }catch(e){}
   syncing=false;
   if(PULLAGAIN){PULLAGAIN=false;setTimeout(()=>cloudPull().then(softRender),250);}
+  else if(PUSHAGAIN){PUSHAGAIN=false;setTimeout(cloudPush,150);}
 }
 /* the server caps how many rows one reply may carry, so ask page by page */
 async function fetchPaged(table,ownerId){
@@ -2859,11 +2884,13 @@ async function cloudPull(){
   }catch(e){}
   syncing=false;
   if(PULLAGAIN){PULLAGAIN=false;setTimeout(()=>cloudPull().then(softRender),250);}
+  else if(PUSHAGAIN){PUSHAGAIN=false;setTimeout(cloudPush,150);}
 }
 const th=w=>[w.en,w.ru||'',w.ex||'',w.ipa||''].join('\u0001');
 const thRow=r=>[r.en,r.ru||'',r.ex||'',r.ipa||''].join('\u0001');
 function mergeCloud(cs,cw,authoritative){
   try{
+    {const tb=tombs();if(Object.keys(tb.w).length||Object.keys(tb.s).length){cs=cs.filter(c=>!tb.s[c.id]);cw=cw.filter(c=>!tb.w[c.id]&&!tb.s[c.set_id]);}}
     const setIds=new Set(cs.map(x=>x.id)),wordIds=new Set(cw.map(x=>x.id));
     cs.forEach(c=>{
       const u=+new Date(c.updated_at),l=S.sets.find(x=>x.id===c.id);
@@ -2893,18 +2920,44 @@ function mergeCloud(cs,cw,authoritative){
     persist();
   }catch(e){}
 }
+/* v208: deletions wait here until the server confirms them; meanwhile a pull must not bring the row back */
+const TOMBK='vocab-tomb';
+function tombs(){try{const o=JSON.parse(localStorage.getItem(TOMBK)||'null');if(o&&o.w&&o.s)return o;}catch(e){}return {w:{},s:{}};}
+function tombSave(o){try{localStorage.setItem(TOMBK,JSON.stringify(o));}catch(e){}}
+function tombAdd(kind,id){if(!id)return;const o=tombs();o[kind][id]=Date.now();tombSave(o);}
+function tombDel(kind,id){const o=tombs();if(o[kind][id]){delete o[kind][id];tombSave(o);}}
+let _tombBusy=false;
+async function flushTombs(){
+  if(_tombBusy||!cloudEnabled())return;
+  const o=tombs(),ws=Object.keys(o.w),ss=Object.keys(o.s);if(!ws.length&&!ss.length)return;
+  _tombBusy=true;
+  try{
+    const t=new Date().toISOString();
+    for(let i=0;i<ws.length;i+=200){const part=ws.slice(i,i+200);
+      const {error}=await sb.from('words').update({deleted:true,updated_at:t}).in('id',part);
+      if(!error)part.forEach(id=>tombDel('w',id));}
+    for(const id of ss){
+      const a=await sb.from('words').update({deleted:true,updated_at:t}).eq('set_id',id).neq('arch',true);
+      const b=await sb.from('sets').update({deleted:true,updated_at:t}).eq('id',id);
+      if(!a.error&&!b.error)tombDel('s',id);}
+  }catch(e){}
+  _tombBusy=false;
+}
 async function cloudDeleteSet(s){
   if(!cloudEnabled())return;
+  tombAdd('s',s.id);
   try{
     const t=new Date().toISOString();
     /* learned (Archive) words are being moved to the holder, so they are not retired with the list */
-    await sb.from('words').update({deleted:true,updated_at:t}).eq('set_id',s.id).neq('arch',true);
-    await sb.from('sets').update({deleted:true,updated_at:t}).eq('id',s.id);
+    const a=await sb.from('words').update({deleted:true,updated_at:t}).eq('set_id',s.id).neq('arch',true);
+    const b=await sb.from('sets').update({deleted:true,updated_at:t}).eq('id',s.id);
+    if(!a.error&&!b.error)tombDel('s',s.id);
   }catch(e){}
 }
 async function cloudDeleteWord(w){
   if(!cloudEnabled())return;
-  try{await sb.from('words').update({deleted:true,updated_at:new Date().toISOString()}).eq('id',w.id);}catch(e){}
+  tombAdd('w',w.id);
+  try{const {error}=await sb.from('words').update({deleted:true,updated_at:new Date().toISOString()}).eq('id',w.id);if(!error)tombDel('w',w.id);}catch(e){}
 }
 
 /* ---------- auth ---------- */
@@ -11296,7 +11349,7 @@ addEventListener('scroll',()=>{
 },{passive:true});
 
 /* ---- live updates: what changes in the cloud shows up here without a refresh ---- */
-const LIVE={ch:null,key:'',seen:'',deb:0,pull:0};
+const LIVE={ch:null,key:'',seen:'',deb:0,pull:0,pu:''};
 function liveIds(){
   const me=AUTH.user&&AUTH.user.id;if(!me)return [];
   const ids=[me];
@@ -11314,10 +11367,14 @@ function liveStart(){
     LIVE.ch=sb.channel('live-'+ids[0].slice(0,8))
       .on('postgres_changes',{event:'*',schema:'public',table:'words',filter:f},p=>liveRow('words',p))
       .on('postgres_changes',{event:'*',schema:'public',table:'sets',filter:f},p=>liveRow('sets',p))
+      .subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){const c=LIVE.ch;setTimeout(()=>{if(LIVE.ch===c)liveStop();},0);}});
+    /* v208: a separate channel for our own profile row (streak, today's progress, settings) */
+    LIVE.pch=sb.channel('prof-'+ids[0].slice(0,8))
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+ids[0]},p=>liveProfile(p))
       .subscribe();
   }catch(e){LIVE.ch=null;LIVE.key='';}
 }
-function liveStop(){try{if(LIVE.ch&&sb)sb.removeChannel(LIVE.ch);}catch(e){}LIVE.ch=null;LIVE.key='';}
+function liveStop(){try{if(LIVE.ch&&sb)sb.removeChannel(LIVE.ch);}catch(e){}try{if(LIVE.pch&&sb)sb.removeChannel(LIVE.pch);}catch(e){}LIVE.ch=null;LIVE.pch=null;LIVE.key='';}
 function liveDrop(table,id){
   if(!id)return false;let hit=false;
   if(table==='sets'){const n=S.sets.length;S.sets=S.sets.filter(s=>s.id!==id);hit=S.sets.length!==n;}
@@ -11342,6 +11399,16 @@ function liveRow(table,p){
     liveRefresh(owner&&owner!==me?owner:null,touched||!mine);
   }catch(e){}
 }
+/* v208: streak, today's progress and settings from another device of the same account arrive at once */
+function liveProfile(p){
+  try{
+    const r=p&&p.new;if(!r||!AUTH.user||r.id!==AUTH.user.id)return;
+    let ch=false;
+    if(r.stats&&mergeStats(r.stats))ch=true;
+    if(r.settings&&mergeSettings(r.settings))ch=true;
+    if(ch){persist();liveRefresh(null,true);}
+  }catch(e){}
+}
 /* many rows can arrive at once (an import): redraw once */
 function liveRefresh(otherOwner,doIt){
   if(!doIt)return;
@@ -11362,8 +11429,10 @@ async function liveCheck(){
   const ids=liveIds();if(!ids.length)return;
   try{
     const q=tb=>sb.from(tb).select('updated_at').in('owner_id',ids).order('updated_at',{ascending:false}).limit(1);
-    const [a,b]=await Promise.all([q('words'),q('sets')]);
+    const [a,b,c]=await Promise.all([q('words'),q('sets'),noPrefsSync?Promise.resolve({data:null}):sb.from('profiles').select('u:stats->upd,v:settings->upd').eq('id',AUTH.user.id).maybeSingle()]);
     if(a.error||b.error)return;
+    const pu=(c&&!c.error&&c.data)?(c.data.u||0)+':'+(c.data.v||0):'';
+    if(pu&&LIVE.pu!==pu){const was=LIVE.pu;LIVE.pu=pu;if(was){await pullPrefs(AUTH.user.id);softRender();}}
     const k=((a.data&&a.data[0]&&a.data[0].updated_at)||'')+'|'+((b.data&&b.data[0]&&b.data[0].updated_at)||'');
     const was=LIVE.seen;LIVE.seen=k;
     if(was&&was!==k){await cloudPull();softRender();}
@@ -11371,7 +11440,7 @@ async function liveCheck(){
 }
 /* our own writes move the "latest change" too: forget it, so we don't pull our own changes back */
 (function(){const o=cloudPush;cloudPush=async function(){const r=await o.apply(this,arguments);LIVE.seen='';return r;};})();
-setInterval(liveCheck,20000);
+setInterval(liveCheck,15000);
 
 /* mark the study screens, so background work leaves them alone */
 ['startSession','startCards','startLearn','runTest','startMatch','startConf'].forEach(n=>{
@@ -11387,7 +11456,13 @@ try{if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme:dark)');mq.
   if(bv==='wait'){const a=$('#app');a.innerHTML=skel(5);fastAuthBoot();}else render();
   if(bv===true)keepScroll();}
 authInit();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudEnabled()){cloudPull().then(softRender);setTimeout(pingSeen,1500);}});
+document.addEventListener('visibilitychange',()=>{
+  if(!cloudEnabled())return;
+  if(document.visibilityState==='hidden'){clearTimeout(_pushTimer);cloudPush();return;}
+  liveStart();cloudPull().then(()=>{softRender();cloudPush();});setTimeout(pingSeen,1500);
+});
+addEventListener('pagehide',()=>{if(cloudEnabled()){clearTimeout(_pushTimer);cloudPush();}});
+addEventListener('online',()=>{if(cloudEnabled()){liveStop();liveStart();cloudPull().then(()=>{softRender();cloudPush();});}});
 setInterval(pingSeen,120000);
 setTimeout(()=>{try{sxWarm();}catch(e){}},9000);
 /* Hungarian lists: the frequency table at once, the text-recognition model quietly later (kept for offline use) */
