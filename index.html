@@ -2697,16 +2697,29 @@ const RELAY_K='noeon-relay',RELAY_DOWN_K='noeon-relay-down';
 let SB_RELAY='';try{const r=localStorage.getItem(RELAY_K)||'';if(/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(r))SB_RELAY=r;}catch(e){}
 function relayDown(){try{return Date.now()<+(localStorage.getItem(RELAY_DOWN_K)||0);}catch(e){return false;}}
 let SB_URL=(SB_RELAY&&!relayDown())?SB_RELAY:SB_DIRECT;
+/* v211: every database request has a deadline. A connection the provider has frozen never fails by itself,
+   and one such request used to hold the whole sync (and every later send) until the app was restarted.
+   The answer is read in full inside the deadline, because a frozen connection can also stop in the middle of it. */
+let SB_DEADLINE=30000;
+function sbOnce(u,init){
+  const ac=new AbortController(),outer=init&&init.signal;
+  if(outer){if(outer.aborted)ac.abort();else outer.addEventListener('abort',()=>ac.abort(),{once:true});}
+  const t=setTimeout(()=>ac.abort(),SB_DEADLINE);
+  return fetch(u,Object.assign({},init||{},{signal:ac.signal}))
+    .then(r=>r.arrayBuffer().then(b=>new Response(r.status===204||r.status===205||r.status===304?null:b,{status:r.status,statusText:r.statusText,headers:r.headers})))
+    .catch(e=>{if(!(outer&&outer.aborted)&&ac.signal.aborted){const x=new TypeError('Сервер не ответил за '+SB_DEADLINE/1000+' с');x.timeout=true;throw x;}throw e;})
+    .finally(()=>clearTimeout(t));
+}
 function sbFetch(input,init){
   let u=typeof input==='string'?input:(input&&input.url)?input.url:String(input);
-  if(!SB_RELAY||u.indexOf(SB_RELAY)!==0)return fetch(input,init);
+  if(!SB_RELAY||u.indexOf(SB_RELAY)!==0)return sbOnce(u,init);
   const rest=u.slice(SB_RELAY.length);
-  if(relayDown())return fetch(SB_DIRECT+rest,init);
-  return fetch(u,init).catch(e=>{
+  if(relayDown())return sbOnce(SB_DIRECT+rest,init);
+  return sbOnce(u,init).catch(e=>{
     if(init&&init.signal&&init.signal.aborted)throw e;
     try{localStorage.setItem(RELAY_DOWN_K,String(Date.now()+10*60000));}catch(_){}
     SB_URL=SB_DIRECT;
-    return fetch(SB_DIRECT+rest,init);
+    return sbOnce(SB_DIRECT+rest,init);
   });
 }
 /* the relay address is kept in a small file next to the page, so it can change without a new release */
@@ -2719,7 +2732,8 @@ let sb=null;
 const AUTH_URL=String(location.hash||'')+'&'+String(location.search||'');
 try{sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_RELAY&&!relayDown()?SB_RELAY:SB_DIRECT,SB_KEY,{auth:{storageKey:'sb-sbpqwwsnvbpfwqoxfpza-auth-token'},global:{fetch:sbFetch}}):null;}catch(e){sb=null;}
 let AUTH={user:null,profile:null,ready:false,students:[]};
-let syncing=false;
+let syncing=false,SYNC_T=0;
+function syncBusy(){if(syncing&&Date.now()-SYNC_T>120000)syncing=false;return syncing;}
 function cloudEnabled(){return !!(sb&&AUTH.user);}
 /* a phone that slept for hours wakes up with an expired login token — renew it before talking to the server */
 async function ensureAuth(force){
@@ -2932,14 +2946,14 @@ function cloudKick(){
 async function cloudPush(){
   if(!cloudEnabled())return;
   await ensureAuth();
-  if(syncing){PUSHAGAIN=true;return;}
+  if(syncBusy()){PUSHAGAIN=true;return;}
   flushTombs();
   const dirtySets=S.sets.filter(s=>!s.synced);
   const dirtyWords=[];
   S.sets.forEach(s=>s.words.forEach((w,i)=>{if(!w.synced)dirtyWords.push({w,s,i});}));
   const prefsDirty=!noPrefsSync&&(((S.stats.upd||0)>0&&(S.stats.upd||0)!==statsSyncedUpd)||(!noSettingsCol&&(S.settings.upd||0)>0&&(S.settings.upd||0)!==settingsSyncedUpd));
   if(!dirtySets.length&&!dirtyWords.length&&!prefsDirty)return;
-  syncing=true;pushErr='';
+  syncing=true;SYNC_T=Date.now();pushErr='';
   try{
     const me=AUTH.user.id;
     if(dirtySets.length){
@@ -2999,8 +3013,8 @@ async function fetchPaged(table,ownerId){
 async function cloudPull(){
   if(!cloudEnabled())return;
   await ensureAuth();
-  if(syncing){PULLAGAIN=true;return;}
-  syncing=true;
+  if(syncBusy()){PULLAGAIN=true;return;}
+  syncing=true;SYNC_T=Date.now();
   try{
     const me=AUTH.user.id;
     const [rs,rw]=await Promise.all([fetchPaged('sets',me),fetchPaged('words',me)]);

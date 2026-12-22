@@ -535,7 +535,7 @@ await check('синхронизация: удалённое слово не во
 
 await check('синхронизация: отправка во время загрузки не теряется', async pg => pg.evaluate(async () => {
   const saved=window.cloudEnabled;
-  PUSHAGAIN=false;syncing=true;
+  PUSHAGAIN=false;syncing=true;SYNC_T=Date.now();
   window.cloudEnabled=()=>true;
   const realEns=window.ensureAuth;window.ensureAuth=async()=>true;
   try{await cloudPush();}finally{syncing=false;window.ensureAuth=realEns;window.cloudEnabled=saved;}
@@ -558,6 +558,21 @@ await check('посредник базы: при недоступности ух
     if(seen[0]!=='https://other.example/x')throw new Error('чужой адрес переписан');
   }finally{window.fetch=real;SB_RELAY='';localStorage.removeItem(RELAY_DOWN_K);}
   if(!sb||!sb.auth)throw new Error('клиент базы не создан');
+}));
+
+await check('зависший запрос к базе прерывается и не держит синхронизацию', async pg => pg.evaluate(async () => {
+  const real=window.fetch;const keep=SB_DEADLINE;
+  window.fetch=(u,i)=>new Promise((res,rej)=>{i&&i.signal&&i.signal.addEventListener('abort',()=>rej(new DOMException('aborted','AbortError')));});
+  SB_DEADLINE=300;
+  try{
+    const t0=Date.now();let err=null;
+    try{await sbFetch(SB_DIRECT+'/rest/v1/words',{});}catch(e){err=e;}
+    if(!err||!err.timeout)throw new Error('нет ошибки по таймауту: '+(err&&err.message));
+    if(Date.now()-t0>3000)throw new Error('ждали слишком долго');
+  }finally{window.fetch=real;SB_DEADLINE=keep;}
+  syncing=true;SYNC_T=Date.now()-130000;
+  if(syncBusy())throw new Error('давно зависшая синхронизация не сброшена');
+  syncing=false;
 }));
 
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
