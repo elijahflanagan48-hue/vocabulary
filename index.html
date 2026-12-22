@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="NOEON">
 <meta name="theme-color" content="#f3f6fb">
 <title>NOEON Words</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co https://translate.googleapis.com https://api.dictionaryapi.dev https://tatoeba.org https://en.wiktionary.org https://api.mymemory.translated.net blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co https://api.noeon.org https://api.noeon.org:8443 wss://api.noeon.org wss://api.noeon.org:8443 https://translate.googleapis.com https://api.dictionaryapi.dev https://tatoeba.org https://en.wiktionary.org https://api.mymemory.translated.net blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v3.png">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192-v3.png">
@@ -2688,12 +2688,36 @@ async function trmDel(i){
 Object.assign(RU_DICT,{"verified":"проверено","your choice":"ваш выбор","Remembered":"Запомнено","Translations":"Переводы","Corrections":"Исправления","Verified":"Проверенные","Translator offered":"Переводчик предложил","Dismiss":"Скрыть","Delete":"Удалить","No corrections yet.":"Исправлений пока нет.","Nothing verified yet.":"Проверенных переводов пока нет.","Verified ✓":"Утверждено ✓","The translation tables are not set up yet — run the SQL from the instructions.":"Таблицы переводов ещё не созданы — выполните SQL из инструкции.","Words where students changed the automatic translation — the most corrected first. Approve the right one: it will be offered first to everyone.":"Слова, где ученики поменяли автоперевод, — чаще всего исправляемые сверху. Утвердите верный вариант: он будет предлагаться первым всем.","Translation memory":"Память переводов"});
 
 /* ---------- cloud: account + sync ---------- */
-const SB_URL='https://sbpqwwsnvbpfwqoxfpza.supabase.co';
+/* v210: in Russia, connections to Cloudflare addresses (where Supabase lives) freeze after ~16 KB.
+   When api.json names a relay (our own server outside Cloudflare), all database traffic goes through it;
+   if the relay cannot be reached, the app quietly falls back to the direct address for 10 minutes. */
+const SB_DIRECT='https://sbpqwwsnvbpfwqoxfpza.supabase.co';
 const SB_KEY='sb_publishable_H3ue62zAaSeDFN2UGcfcWA_HlMlw2-5';
+const RELAY_K='noeon-relay',RELAY_DOWN_K='noeon-relay-down';
+let SB_RELAY='';try{const r=localStorage.getItem(RELAY_K)||'';if(/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(r))SB_RELAY=r;}catch(e){}
+function relayDown(){try{return Date.now()<+(localStorage.getItem(RELAY_DOWN_K)||0);}catch(e){return false;}}
+let SB_URL=(SB_RELAY&&!relayDown())?SB_RELAY:SB_DIRECT;
+function sbFetch(input,init){
+  let u=typeof input==='string'?input:(input&&input.url)?input.url:String(input);
+  if(!SB_RELAY||u.indexOf(SB_RELAY)!==0)return fetch(input,init);
+  const rest=u.slice(SB_RELAY.length);
+  if(relayDown())return fetch(SB_DIRECT+rest,init);
+  return fetch(u,init).catch(e=>{
+    if(init&&init.signal&&init.signal.aborted)throw e;
+    try{localStorage.setItem(RELAY_DOWN_K,String(Date.now()+10*60000));}catch(_){}
+    SB_URL=SB_DIRECT;
+    return fetch(SB_DIRECT+rest,init);
+  });
+}
+/* the relay address is kept in a small file next to the page, so it can change without a new release */
+setTimeout(()=>{fetch('api.json?t='+Math.floor(Date.now()/600000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j)return;const b=String(j.relay||'');if(b&&!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(b))return;
+  try{if(b!==(localStorage.getItem(RELAY_K)||'')){if(b)localStorage.setItem(RELAY_K,b);else localStorage.removeItem(RELAY_K);}}catch(e){}
+}).catch(()=>{});},4000);
 let sb=null;
 /* the e-mail link lands here with #type=recovery (or an error such as otp_expired); the client clears the address while it starts, so it is read first */
 const AUTH_URL=String(location.hash||'')+'&'+String(location.search||'');
-try{sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;}catch(e){sb=null;}
+try{sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_RELAY&&!relayDown()?SB_RELAY:SB_DIRECT,SB_KEY,{auth:{storageKey:'sb-sbpqwwsnvbpfwqoxfpza-auth-token'},global:{fetch:sbFetch}}):null;}catch(e){sb=null;}
 let AUTH={user:null,profile:null,ready:false,students:[]};
 let syncing=false;
 function cloudEnabled(){return !!(sb&&AUTH.user);}

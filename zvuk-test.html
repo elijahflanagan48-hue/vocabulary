@@ -33,8 +33,13 @@ if(location.hash==='#net'){document.addEventListener('DOMContentLoaded',()=>{
   await get('Шрифт','./wixt-cyr.woff2?nc='+Date.now(),null,true);
   await get('База: данные (Supabase)',SB+'/rest/v1/',{headers:{apikey:K}},false);
   await get('База: вход в аккаунт',SB+'/auth/v1/settings',{headers:{apikey:K}},false);
-  await get('Озвучка и перевод (сервер)',SB+'/functions/v1/tts?tl=en-US&q=test',{headers:{apikey:K,Authorization:'Bearer '+K}},false);
+  await get('База: большой ответ (озвучка)',SB+'/functions/v1/tts?tl=en-US&q='+encodeURIComponent('This is a reasonably long sentence to produce a larger audio response for testing.'),{headers:{apikey:K,Authorization:'Bearer '+K}},true);
   await ws();
+  let relay='';try{const j=await (await fetch('./api.json?nc='+Date.now(),{cache:'no-store'})).json();relay=j.relay||'';}catch(e){}
+  if(relay){
+    await get('Сервер-посредник: вход',relay+'/auth/v1/health',{headers:{apikey:K}},true);
+    await get('Сервер-посредник: большой ответ',relay+'/functions/v1/tts?tl=en-US&q='+encodeURIComponent('This is a reasonably long sentence to produce a larger audio response for testing.'),{headers:{apikey:K,Authorization:'Bearer '+K}},true);
+  } else out(null,'Сервер-посредник','ещё не включён');
   out(null,'Готово',new Date().toLocaleString('ru-RU'));
   const b=document.getElementById('rs');b.style.display='block';b.onclick=async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k);document.getElementById('rsd').textContent='Готово. Слова и вход в аккаунт не тронуты. Теперь открой vocab.noeon.org заново.';}catch(e){document.getElementById('rsd').textContent='Не получилось: '+e.message;}};
  })();

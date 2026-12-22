@@ -543,6 +543,23 @@ await check('синхронизация: отправка во время заг
   PUSHAGAIN=false;
 }));
 
+await check('посредник базы: при недоступности уходит на прямой адрес', async pg => pg.evaluate(async () => {
+  const real=window.fetch;const seen=[];
+  window.fetch=(u,i)=>{seen.push(String(u));if(String(u).indexOf('https://relay.example')===0)return Promise.reject(new TypeError('Failed to fetch'));return Promise.resolve(new Response('ok'));};
+  try{
+    localStorage.removeItem(RELAY_DOWN_K);SB_RELAY='https://relay.example';
+    const r=await sbFetch('https://relay.example/rest/v1/words?x=1',{});
+    if(await r.text()!=='ok')throw new Error('нет ответа после отката');
+    if(seen[1]!==SB_DIRECT+'/rest/v1/words?x=1')throw new Error('не ушло на прямой адрес: '+seen.join(' | '));
+    if(!relayDown())throw new Error('посредник не отмечен недоступным');
+    seen.length=0;await sbFetch('https://relay.example/auth/v1/health',{});
+    if(seen[0]!==SB_DIRECT+'/auth/v1/health')throw new Error('второй запрос снова пошёл к недоступному посреднику');
+    seen.length=0;await sbFetch('https://other.example/x',{});
+    if(seen[0]!=='https://other.example/x')throw new Error('чужой адрес переписан');
+  }finally{window.fetch=real;SB_RELAY='';localStorage.removeItem(RELAY_DOWN_K);}
+  if(!sb||!sb.auth)throw new Error('клиент базы не создан');
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;
