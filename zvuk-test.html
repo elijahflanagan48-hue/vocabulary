@@ -5,6 +5,42 @@ h1{font-size:22px;margin:0 0 6px}p{color:#9fb0c8;font-size:15px;line-height:1.4}
 button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;border-radius:14px;border:1px solid #2a3a5c;background:#14213d;color:#e6edf7;font-size:17px}
 button b{display:inline-block;width:28px;color:#7db4ff}button small{display:block;color:#9fb0c8;font-size:13px;margin:4px 0 0 28px}
 #log{margin-top:16px;font-size:13px;color:#9fb0c8;white-space:pre-wrap}</style></head><body>
+<script>
+/* #net — проверка связи (страница не перехватывается service worker'ом, поэтому открывается всегда) */
+if(location.hash==='#net'){document.addEventListener('DOMContentLoaded',()=>{
+ document.title='Проверка связи';
+ const SB='https://sbpqwwsnvbpfwqoxfpza.supabase.co',K='sb_publishable_H3ue62zAaSeDFN2UGcfcWA_HlMlw2-5';
+ document.body.innerHTML='<h1>Проверка связи NOEON Words</h1><p>Подожди до 30 секунд, затем сделай снимок экрана и пришли его.</p><div id="r" style="font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap"></div><button id="rs" style="display:none">Сбросить сохранённую копию приложения</button><p id="rsd"></p>';
+ const R=document.getElementById('r');const out=(ok,name,info)=>{R.textContent+=(ok===null?'… ':ok?'✅ ':'❌ ')+name+(info?' — '+info:'')+'\n';};
+ const tm=(ms)=>new Promise((_,j)=>setTimeout(()=>j(new Error('нет ответа '+ms/1000+' с')),ms));
+ async function get(name,url,opt,needBody){const t0=performance.now();let got=0;try{const ac=new AbortController();const r=await Promise.race([fetch(url,Object.assign({cache:'no-store',signal:ac.signal},opt||{})),tm(15000)]);
+   if(needBody){const rd=r.body.getReader();const stop=setTimeout(()=>ac.abort(),20000);try{for(;;){const x=await rd.read();if(x.done)break;got+=x.value.length;}}finally{clearTimeout(stop);}}
+   out(r.status<500,name,r.status+(needBody?' · '+Math.round(got/1024)+' КБ':'')+' · '+Math.round(performance.now()-t0)+' мс');}
+  catch(e){out(false,name,(got?'оборвалось на '+Math.round(got/1024)+' КБ, ':'')+(e.name==='AbortError'?'загрузка застряла':e.message)+' · '+Math.round(performance.now()-t0)+' мс');}}
+ function ws(){return new Promise(res=>{const t0=performance.now();let done=false;try{const w=new WebSocket(SB.replace('https','wss')+'/realtime/v1/websocket?apikey='+K+'&vsn=1.0.0');
+   const fin=(ok,info)=>{if(done)return;done=true;try{w.close();}catch(e){}out(ok,'Мгновенные обновления',info+' · '+Math.round(performance.now()-t0)+' мс');res();};
+   w.onopen=()=>fin(true,'соединение открыто');w.onerror=()=>fin(false,'ошибка соединения');setTimeout(()=>fin(false,'нет ответа 15 с'),15000);}catch(e){out(false,'Мгновенные обновления',e.message);res();}});}
+ (async()=>{
+  out(null,'Браузер',navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,90));
+  out(navigator.onLine,'Интернет по мнению браузера',navigator.onLine?'есть':'нет');
+  let sw='нет';try{const rg=await navigator.serviceWorker.getRegistrations();sw=rg.length?rg.length+' шт.':'нет';}catch(e){sw='?';}
+  let cs='';try{cs=(await caches.keys()).join(', ')||'нет';}catch(e){cs='?';}
+  out(null,'Сохранённая копия',sw+' · '+cs);
+  let ses=false;try{ses=Object.keys(localStorage).some(k=>/auth-token/.test(k));}catch(e){}
+  out(null,'Вход в аккаунт сохранён',ses?'да':'нет');
+  await get('Страница сайта (GitHub)','./?nc='+Date.now(),null,true);
+  await get('Библиотека входа','./lib/supabase-2.45.4.js?nc='+Date.now(),null,true);
+  await get('Шрифт','./wixt-cyr.woff2?nc='+Date.now(),null,true);
+  await get('База: данные (Supabase)',SB+'/rest/v1/',{headers:{apikey:K}},false);
+  await get('База: вход в аккаунт',SB+'/auth/v1/settings',{headers:{apikey:K}},false);
+  await get('Озвучка и перевод (сервер)',SB+'/functions/v1/tts?tl=en-US&q=test',{headers:{apikey:K,Authorization:'Bearer '+K}},false);
+  await ws();
+  out(null,'Готово',new Date().toLocaleString('ru-RU'));
+  const b=document.getElementById('rs');b.style.display='block';b.onclick=async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k);document.getElementById('rsd').textContent='Готово. Слова и вход в аккаунт не тронуты. Теперь открой vocab.noeon.org заново.';}catch(e){document.getElementById('rsd').textContent='Не получилось: '+e.message;}};
+ })();
+});}
+</script>
+
 <h1>Проверка звука</h1>
 <p>Включи <b>беззвучный режим</b> и нажми каждую кнопку по очереди. Запиши номера тех, где слово было слышно.</p>
 <button onclick="t1()"><b>1</b>Встроенный голос<small>как сейчас в приложении</small></button>
