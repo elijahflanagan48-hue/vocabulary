@@ -598,6 +598,7 @@ await check('транскрипция: на карточке, у слов с to 
   const w=newWord('resilient','стойкий');w.lg='en';
   const h=ipaLine(w);if(!/cipa/.test(h)||!/rɪ/.test(h))throw new Error('нет строки транскрипции на карточке: '+h);
   if(t('Select all')!=='Выбрать все'&&S.settings.lang==='ru')throw new Error('перевод «Выбрать все»: '+t('Select all'));
+  if(S.settings.lang==='ru'&&t('Select all students')!=='Выбрать все')throw new Error('у учеников не «Выбрать все»: '+t('Select all students'));
 }));
 
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
