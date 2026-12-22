@@ -207,7 +207,7 @@ await check('после теста по заданию слова можно д�
   asgAddNew(); await sleep(100);
   const d = S.sets.find(x => x.name === 'Мои из задания');
   assert(S.sets.length === n0 + 1 && d && d.words.length === 3, 'новый список с 3 словами не создался');
-  window._asgAdd.all = [{ en: 'recognize', ru: 'x' }, { en: 'new', ru: 'новый' }];
+  window._asgAdd.all = [{ en: 'recognize', ru: 'узнавать' }, { en: 'new', ru: 'новый' }];
   asgAddSheet(); await sleep(50);
   document.querySelector('input[name="asgsc"][value="all"]').checked = true;
   asgAddDo(d.id); await sleep(50);
@@ -573,6 +573,31 @@ await check('зависший запрос к базе прерывается и
   syncing=true;SYNC_T=Date.now()-130000;
   if(syncBusy())throw new Error('давно зависшая синхронизация не сброшена');
   syncing=false;
+}));
+
+await check('дубликаты: глагол и существительное одной формы — разные слова', async pg => pg.evaluate(async () => {
+  const eq=(a,b)=>dkey(a[0],a[1])===dkey(b[0],b[1]);
+  if(eq(['to suspect','подозревать'],['suspect','подозреваемый']))throw new Error('to suspect = suspect');
+  if(!eq(['to recognise','узнавать'],['recognize','узнавать, распознавать']))throw new Error('to recognise ≠ recognize (узнавать)');
+  if(!eq(['suspect','подозреваемый'],['Suspect','подозреваемый (о человеке)']))throw new Error('два существительных suspect не совпали');
+  if(eq(['suspect','подозреваемый'],['suspect','подозревать']))throw new Error('глагол без to и существительное совпали');
+  if(!eq(['colour','цвет'],['color','цвет']))throw new Error('colour ≠ color');
+  S.sets=[{id:'d1',name:'L',lang:'en',words:[newWord('to suspect','подозревать')],upd:1}];
+  if(findDup('en','suspect','подозреваемый'))throw new Error('findDup нашёл глагол для существительного');
+  if(!findDup('en','suspect','подозревать'))throw new Error('findDup не нашёл тот же глагол');
+}));
+
+await check('транскрипция: на карточке, у слов с to и у выражений', async pg => pg.evaluate(async () => {
+  await ipaLoad();
+  const a=ipaGuess('to suspect'),b=ipaGuess('look after'),c=ipaGuess('suspect');
+  if(!c)throw new Error('нет транскрипции suspect');
+  if(a!=='səˈspekt')throw new Error('у глагола to suspect не глагольное ударение: '+a);
+  if(ipaGuess('suspect','подозреваемый')===a)throw new Error('у существительного suspect глагольное ударение');
+  if(ipaGuess('recognize','узнавать')!==ipaGuess('to recognize'))throw new Error('recognize: разная транскрипция с to и без');
+  if(!b||!/\s/.test(ipaParts(b).uk))throw new Error('нет транскрипции выражения: '+b);
+  const w=newWord('resilient','стойкий');w.lg='en';
+  const h=ipaLine(w);if(!/cipa/.test(h)||!/rɪ/.test(h))throw new Error('нет строки транскрипции на карточке: '+h);
+  if(t('Select all')!=='Выбрать все'&&S.settings.lang==='ru')throw new Error('перевод «Выбрать все»: '+t('Select all'));
 }));
 
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {

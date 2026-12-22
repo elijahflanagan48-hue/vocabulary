@@ -485,6 +485,8 @@ textarea.inp{resize:vertical;line-height:1.5;min-height:120px;font-size:15px}
   display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;box-shadow:var(--sh)}
 .card .word{font-family:var(--ff-serif);font-size:clamp(30px,8.4vw,44px);font-weight:700;letter-spacing:-.015em;line-height:1.12;color:var(--card-tx);overflow-wrap:anywhere;max-width:100%}
 .card .ex{overflow-wrap:anywhere;font-size:16.5px;font-weight:450;color:var(--card-mut);margin-top:18px;line-height:1.45}
+.card .cipa{font-size:15px;color:var(--card-mut);margin-top:8px;font-weight:500;letter-spacing:.01em;overflow-wrap:anywhere}
+.card .cipa b{font-size:11px;font-weight:800;letter-spacing:.05em;opacity:.75;margin-right:2px}
 .card .tip{font-size:13.5px;color:var(--card-mut);opacity:.8;margin-top:20px;font-weight:450}
 .card .lbl{font-size:13.5px;font-weight:500;color:var(--card-mut);margin-bottom:18px}
 .opt{display:flex;align-items:center;width:100%;text-align:left;overflow-wrap:anywhere;background:var(--surf);border:1.5px solid var(--line2);
@@ -3617,9 +3619,22 @@ const hdr=(title,back,right='')=>{
 const fold=x=>String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 /* the key for finding duplicates: one verb is one word whether it is written "to recognise", "recognize" or "To Recognize" —
    the infinitive "to" and the British / American spelling do not make a different word */
-const dkey=x=>{
+/* v212: a verb and a noun of the same form are different words ("to suspect" — подозревать, "suspect" — подозреваемый).
+   A word counts as a verb when it is written with "to" or its first translation is a Russian infinitive;
+   "to recognize" and "recognize — узнавать" stay one word. Callers that know no translation compare forms only. */
+const RU_INF=/(ть|ться|ти|тись|чь|чься)$/;
+function verbish(en,ru){
+  if(/^\s*to\s+\S/i.test(String(en==null?'':en)))return true;
+  const w=String(ru==null?'':ru).toLowerCase().replace(/\([^)]*\)/g,' ').split(/[,;\/]/)[0].trim().split(/\s+/)[0]||'';
+  return RU_INF.test(w);
+}
+const dkey=(x,ru)=>{
   let k=fold(x).replace(/\s+/g,' ');
+  const vb=ru===undefined?false:verbish(x,ru);
   if(/^to [a-z]/.test(k))k=k.slice(3);
+  return dform(k)+(ru===undefined?'':(vb?'|v':'|o'));
+};
+const dform=k=>{
   return k
     .replace(/is(e|ed|es|ing|ation|ations|er|ers)\b/g,'iz$1')
     .replace(/ys(e|ed|es|ing)\b/g,'yz$1')
@@ -4260,7 +4275,7 @@ function bulkMark(m){
 function dupGroups(sid){
   const map=new Map();
   S.sets.forEach(s=>{if(sid&&s.id!==sid)return;const lg=setLangOf(s);s.words.forEach(w=>{
-    if(sid?w.arch:!w.arch)return;const k=lg+'|'+dkey(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push({w,s});});});
+    if(sid?w.arch:!w.arch)return;const k=lg+'|'+dkey(w.en,w.ru||'');let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push({w,s});});});
   /* in the Archive the oldest copy stays; in a list the copy with the most progress stays */
   const prog=w=>(w.box||0)*1e6+(w.ok||0)*1e3+(w.bad||0);
   return [...map.values()].filter(g=>g.length>1).map(g=>g.sort(sid
@@ -4268,9 +4283,9 @@ function dupGroups(sid){
     :((a,b)=>((a.w.aat||0)-(b.w.aat||0))||((a.w.added||0)-(b.w.added||0)))));
 }
 /* the same word also lives in another list or in the Archive — only shown, never deleted from here */
-const dupElsewhere=(s,w)=>{const lg=setLangOf(s),k=dkey(w.en),n=[];
-  S.sets.forEach(o=>{if(o.id===s.id||setLangOf(o)!==lg)return;if(o.words.some(x=>dkey(x.en)===k)){const nm=isHolder(o)?t('Archive'):o.name;if(n.indexOf(nm)<0)n.push(nm);}});return n;};
-const dupGroupsFor=(lang,en)=>S.sets.some(s=>setLangOf(s)===lang&&s.words.some(w=>w.arch&&dkey(w.en)===dkey(en)));
+const dupElsewhere=(s,w)=>{const lg=setLangOf(s),k=dkey(w.en,w.ru||''),n=[];
+  S.sets.forEach(o=>{if(o.id===s.id||setLangOf(o)!==lg)return;if(o.words.some(x=>dkey(x.en,x.ru||'')===k)){const nm=isHolder(o)?t('Archive'):o.name;if(n.indexOf(nm)<0)n.push(nm);}});return n;};
+const dupGroupsFor=(lang,en,ru)=>S.sets.some(s=>setLangOf(s)===lang&&s.words.some(w=>w.arch&&dkey(w.en,w.ru||'')===dkey(en,ru||'')));
 /* each group of copies: tap the one to keep, the rest are deleted (the best-progress / oldest copy is pre-selected) */
 function dupGroupsHtml(gs,get,fn,keep,extra){
   return gs.map((g,gi)=>`<div class="dgh" style="padding:12px 14px 4px;font-weight:700">${esc(get(g[0]).w.en)} <span class="src">×${g.length}</span></div><div id="dg${gi}">${dupCopyRows(g,keep[gi]||0,gi,get,fn)}</div>${extra?extra(g):''}`).join('');
@@ -4745,7 +4760,7 @@ async function tBulkMark(m){
 /* duplicates in a student's Archive */
 function tDupGroups(){
   const map=new Map(),inList=TV.setId&&TV.setId!=='archive';
-  (TV.words||[]).forEach(w=>{if(inList?(w.arch||w.set_id!==TV.setId):!w.arch)return;const k=tSetLang(w.set_id)+'|'+dkey(w.en);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push(w);});
+  (TV.words||[]).forEach(w=>{if(inList?(w.arch||w.set_id!==TV.setId):!w.arch)return;const k=tSetLang(w.set_id)+'|'+dkey(w.en,w.ru||'');let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push(w);});
   const prog=w=>(w.box||0)*1e6+(w.ok||0)*1e3+(w.bad||0);
   return [...map.values()].filter(g=>g.length>1).map(g=>g.sort(inList
     ?((a,b)=>(prog(b)-prog(a))||((a.position||0)-(b.position||0)))
@@ -4844,11 +4859,11 @@ async function tMvNew(then){
 }
 async function tMvDo(tid){
   const ids=[...tSelIds];if(!ids.length||tid===TV.setId)return closeSheet();
-  const have=new Set((TV.words||[]).filter(w=>w.set_id===tid).map(w=>dkey(w.en))),go1=[];let dup=0;
+  const have=new Set((TV.words||[]).filter(w=>w.set_id===tid).map(w=>dkey(w.en,w.ru||''))),go1=[];let dup=0;
   ids.forEach(id=>{
     const w=(TV.words||[]).find(x=>x.id===id);if(!w||w.arch)return;
-    if(have.has(dkey(w.en))){dup++;return;}
-    have.add(dkey(w.en));go1.push(id);
+    if(have.has(dkey(w.en,w.ru||''))){dup++;return;}
+    have.add(dkey(w.en,w.ru||''));go1.push(id);
   });
   try{
     for(let i=0;i<go1.length;i+=100){
@@ -4984,7 +4999,7 @@ function tCardSide(){
     if(!en||tEditId||TV.setId==='archive'||tFamLang()!=='en'){box.innerHTML='';return;}
     const list=await famOf(en).catch(()=>[]);
     if(seq!==tFamSeq||!$('#tFam')||(($('#tEn')||{}).value||'').trim()!==en)return;
-    box.innerHTML=famHtml(list,TFAMSEL,'tFamToggle',new Set((TV.words||[]).filter(x=>!x.deleted).map(x=>dkey(x.en))));
+    box.innerHTML=famHtml(list,TFAMSEL,'tFamToggle',new Set((TV.words||[]).filter(x=>!x.deleted).map(x=>dkey(x.en,x.ru||''))));
   },420);
 }
 function tFamToggle(b){
@@ -4993,7 +5008,7 @@ function tFamToggle(b){
 }
 /* the chosen related words are translated and added to the same list of the student */
 async function tAddFamily(list,setId){
-  const have=new Set((TV.words||[]).map(x=>dkey(x.en)));
+  const have=new Set((TV.words||[]).map(x=>dkey(x.en,x.ru||'')));
   const res=await Promise.all(list.filter(w=>!have.has(fold(w))).map(async w=>({w,ru:await trQuick(w).catch(()=>'')})));
   const ok=res.filter(r=>r.ru),fail=res.filter(r=>!r.ru).map(r=>r.w);
   if(ok.length){
@@ -5063,7 +5078,7 @@ async function tSaveWord(id){
       if(error)throw error;
     }else{
       const toArch=TV.setId==='archive';
-      if(toArch&&TV.words.some(x=>x.arch&&tSetLang(x.set_id)===tArchLg&&dkey(x.en)===dkey(en))){
+      if(toArch&&TV.words.some(x=>x.arch&&tSetLang(x.set_id)===tArchLg&&dkey(x.en,x.ru||'')===dkey(en,ru))){
         err.textContent='“'+en+'” '+t('is already in the Archive');btn.disabled=false;btn.textContent=t('Add');return;
       }
       let setId=TV.setId,extra={box:0,arch:false};
@@ -5235,11 +5250,11 @@ function mvNew(){
 function mvDo(tid){
   const src=curSet(),dst=S.sets.find(x=>x.id===tid);
   if(!src||!dst||dst===src)return closeSheet();
-  const have=new Set(dst.words.map(w=>dkey(w.en))),mv=[];let dup=0;
+  const have=new Set(dst.words.map(w=>dkey(w.en,w.ru||''))),mv=[];let dup=0;
   src.words.forEach(w=>{
     if(!selIds.has(w.id)||w.arch)return;
-    if(have.has(dkey(w.en))){dup++;return;}
-    have.add(dkey(w.en));mv.push(w);
+    if(have.has(dkey(w.en,w.ru||''))){dup++;return;}
+    have.add(dkey(w.en,w.ru||''));mv.push(w);
   });
   mv.forEach(w=>touch(w));
   const gone=new Set(mv);
@@ -6441,6 +6456,30 @@ async function dictLookup(word){
   if(!o.uk&&!o.us)return null;
   DICT[q]=o;return o;
 }
+/* v212: transcription known without waiting: the loaded dictionary, a "to" in front ignored, a phrase word by word */
+function ipa1(x){
+  const d=DICT[x];if(d&&(d.uk||d.us))return{uk:cleanIpa(d.uk||d.us),us:cleanIpa(d.us||d.uk)};
+  const v=IPAT.d&&IPAT.d[x];if(!v)return null;const p=String(v).split('|');return{uk:cleanIpa(p[1]||p[0]),us:cleanIpa(p[0])};
+}
+/* the stress moves when these words are verbs (a suspect — to suspect): the verb is pronounced this way (UK|US) */
+const IPA_VERB={"suspect":"səˈspekt","record":"rɪˈkɔːd|rɪˈkɔːrd","present":"prɪˈzent","object":"əbˈdʒekt","project":"prəˈdʒekt","produce":"prəˈdjuːs|prəˈduːs","conduct":"kənˈdʌkt","contract":"kənˈtrækt","contest":"kənˈtest","convict":"kənˈvɪkt","desert":"dɪˈzɜːt|dɪˈzɜːrt","export":"ɪkˈspɔːt|ɪkˈspɔːrt","import":"ɪmˈpɔːt|ɪmˈpɔːrt","increase":"ɪnˈkriːs","decrease":"dɪˈkriːs","insult":"ɪnˈsʌlt","permit":"pəˈmɪt|pərˈmɪt","progress":"prəˈɡres","protest":"prəˈtest","rebel":"rɪˈbel","refuse":"rɪˈfjuːz","subject":"səbˈdʒekt","transport":"trænˈspɔːt|trænˈspɔːrt","conflict":"kənˈflɪkt","survey":"səˈveɪ|sərˈveɪ","upset":"ʌpˈset","combat":"ˈkɒmbæt|kəmˈbæt","compound":"kəmˈpaʊnd","digest":"daɪˈdʒest","extract":"ɪkˈstrækt","perfect":"pəˈfekt|pərˈfekt","reject":"rɪˈdʒekt","separate":"ˈsepəreɪt","estimate":"ˈestɪmeɪt","graduate":"ˈɡrædʒueɪt","associate":"əˈsəʊsieɪt|əˈsoʊsieɪt","moderate":"ˈmɒdəreɪt|ˈmɑːdəreɪt","approximate":"əˈprɒksɪmeɪt|əˈprɑːksɪmeɪt","duplicate":"ˈdjuːplɪkeɪt|ˈduːplɪkeɪt","advocate":"ˈædvəkeɪt","alternate":"ˈɔːltəneɪt|ˈɔːltərneɪt","appropriate":"əˈprəʊprieɪt|əˈproʊprieɪt","articulate":"ɑːˈtɪkjuleɪt|ɑːrˈtɪkjuleɪt","deliberate":"dɪˈlɪbəreɪt","elaborate":"ɪˈlæbəreɪt","intimate":"ˈɪntɪmeɪt","use":"juːz","abuse":"əˈbjuːz","excuse":"ɪkˈskjuːz","close":"kləʊz|kloʊz","house":"haʊz","live":"lɪv","lead":"liːd","tear":"teə|ter","wind":"waɪnd","wound":"wuːnd","address":"əˈdres","attribute":"əˈtrɪbjuːt","contrast":"kənˈtrɑːst|kənˈtræst","discount":"dɪsˈkaʊnt","escort":"ɪˈskɔːt|ɪˈskɔːrt","exploit":"ɪkˈsplɔɪt","frequent":"friˈkwent","impact":"ɪmˈpækt","incline":"ɪnˈklaɪn","invalid":"ɪnˈvælɪd","minute":"maɪˈnjuːt|maɪˈnuːt","overflow":"ˌəʊvəˈfləʊ|ˌoʊvərˈfloʊ","proceeds":"prəˈsiːdz","recall":"rɪˈkɔːl","refund":"rɪˈfʌnd","reset":"ˌriːˈset","segment":"seɡˈment","torment":"tɔːˈment|tɔːrˈment","update":"ʌpˈdeɪt","upgrade":"ʌpˈɡreɪd"};
+function ipaGuess(en,ru){
+  const vb=verbish(en,ru);
+  const q=String(en||'').toLowerCase().trim().replace(/^to\s+/,'').replace(/[.,!?;:]+$/,'');
+  if(vb&&IPA_VERB[q])return IPA_VERB[q];
+  if(!q||/[^a-z'\- ]/.test(q))return '';
+  const parts=q.split(/\s+/);if(parts.length>5)return '';
+  const uk=[],us=[];
+  for(const x of parts){const r=ipa1(x);if(!r)return '';uk.push(r.uk);us.push(r.us);}
+  const a=uk.join(' '),b=us.join(' ');return a===b?a:a+'|'+b;
+}
+const ipaVerb=(en,ru)=>verbish(en,ru)?(IPA_VERB[String(en||'').toLowerCase().trim().replace(/^to\s+/,'')]||''):'';
+function ipaOf(w){if(!w||(langOf(w)||'en')!=='en')return '';if(!w.ipa&&!IPAT.d&&!IPAT.ready)ipaLoad();return ipaVerb(w.en,w.ru)||w.ipa||ipaGuess(w.en,w.ru);}
+/* a short line under an English word on a study card */
+function ipaLine(w){
+  const s=ipaOf(w);if(!s)return '';const p=ipaParts(s);
+  return `<div class="cipa">${p.uk===p.us?'/'+esc(p.uk)+'/':'<b>UK</b> /'+esc(p.uk)+'/ · <b>US</b> /'+esc(p.us)+'/'}</div>`;
+}
 const ipaStr=o=>o&&(o.uk||o.us)?(o.uk&&o.us&&o.uk!==o.us?o.uk+' | '+o.us:(o.uk||o.us)):'';
 const ipaParts=s=>{const p=String(s||'').split('|').map(x=>cleanIpa(x));return{uk:p[0]||'',us:p[1]||p[0]||''};};
 function ipaHtml(en,ipa){
@@ -6483,7 +6522,7 @@ async function famOf(en){
   return out.slice(0,10);
 }
 const POSL={n:'n.',v:'v.',a:'a.',r:'r.'};
-function haveWords(){const h=new Set();S.sets.forEach(s=>s.words.forEach(w=>h.add(dkey(w.en))));return h;}
+function haveWords(){const h=new Set();S.sets.forEach(s=>s.words.forEach(w=>h.add(dkey(w.en,w.ru||''))));return h;}
 function famHtml(list,sel,onclick,haveSet){
   if(!list.length)return '';
   const have=haveSet||haveWords();
@@ -6670,7 +6709,7 @@ function cardSide(){
     const x=en.trim();
     const [d,list]=await Promise.all([dictLookup(x).catch(()=>null),famOf(x).catch(()=>[])]);
     if(seq!==cardSeq||!$('#fEn')||$('#fEn').value.trim()!==x)return;
-    if(ipa)ipa.innerHTML=d?ipaHtml(x,ipaStr(d)):'';
+    if(ipa){let s2=ipaVerb(x,($('#fRu')||{}).value||'')||(d?ipaStr(d):'');if(!s2){await ipaLoad();if(seq!==cardSeq)return;s2=ipaGuess(x);}ipa.innerHTML=s2?ipaHtml(x,s2):'';}
     if(fam)fam.innerHTML=famHtml(list,FAMSEL,'famToggle');
   },420);
 }
@@ -6727,13 +6766,13 @@ async function saveWord(){
   if(!en)return toast(t('Enter a word'));if(!ru)return toast(t('Enter a translation'));
   let ex=exVal('fEx');
   {const p=exParse(ex);if(p.en&&!p.ru){const r=await Promise.race([trSentence(p.en,formLang).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),2500))]);ex=exJoin(p.en,r);}}
-  const d=formLang==='en'?DICT[en.toLowerCase()]:null,ipa=ipaStr(d);
+  const d=formLang==='en'?DICT[en.toLowerCase()]:null,ipa=formLang==='en'?((verbish(en,ru)&&IPA_VERB[String(en).toLowerCase().trim().replace(/^to\s+/,'')])||ipaStr(d)||ipaGuess(en,ru)):'';
   const fam=[...FAMSEL];
   const mk=()=>newWord(en,ru,ex,ipa);
   tmLearn(en,ru,formLang);
   let target;
   if(formArch){
-    const dup=dupGroupsFor(formArch.lang,en);
+    const dup=dupGroupsFor(formArch.lang,en,ru);
     if(dup){toast('“'+en+'” '+t('is already in the Archive'));return;}
     const h=holderFor(formArch.lang),w=mk();w.arch=true;w.box=3;w.mark=0;w.aat=archStamp();srStart(w);h.words.unshift(w);
     save();render();if(ex&&!exParse(ex).ru)exFixWord(w).then(ok=>{if(ok){save();softRender();}});toast(t('Added to the Archive ✓'));clearNewForm();return;
@@ -6758,7 +6797,7 @@ function vwDraw(first){
   const w=f.w,lg=setLangOf(f.s),en=lg==='en';
   const ex=exParse(w.ex);
   const ff=ffOf(w);
-  const ipa=en?ipaHtml(w.en,w.ipa||''):'';
+  const ipa=en?ipaHtml(w.en,ipaVerb(w.en,w.ru)||w.ipa||''):'';
   const tags=[VW.tags?`<span class="tag">${esc(VW.tags)}</span>`:'',fqChip(w,lg),ff?`<span class="tag w">${t('false friend')}</span>`:''].join('');
   const trBlock=VW.tr
     ?`<div class="ed"><input type="hidden" id="vEn" value="${esc(w.en)}"><div class="row"><input class="inp" id="vRu" enterkeyhint="done" value="${esc(w.ru||'')}" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="ruTouched=true;this.dataset.auto='0';syncChips();vwAuto('ru')" style="flex:1"><button class="ic" style="width:48px;height:51px" aria-label="Translate" onclick="doTr(true)">${ic('globe')}</button></div>
@@ -6795,7 +6834,7 @@ async function vwLoad(){
   const [d,fam]=await Promise.all([dictLookup(w.en).catch(()=>null),famOf(w.en).catch(()=>[])]);
   if(VW.id!==w.id||!$('#scrim'))return;
   VW.fam=fam;VW.tags=d&&d.pos?(POS_DICT[d.pos]||''):'';
-  if(d&&!w.ipa&&ipaStr(d)){w.ipa=ipaStr(d);touch(w);save();}
+  {const iv=ipaVerb(w.en,w.ru);if(iv&&w.ipa!==iv){w.ipa=iv;touch(w);save();}else if(!iv&&d&&!w.ipa&&ipaStr(d)){w.ipa=ipaStr(d);touch(w);save();}}
   if(!VW.tr&&!VW.ex&&!VW.word)vwDraw();
 }
 function vwWord(){VW.word=true;vwDraw();setTimeout(()=>{const i=$('#vWord');if(i){i.focus();i.select();}},50);}
@@ -6929,7 +6968,7 @@ function renderQ(box,q,o){
   const w=q.w,en2ru=q.dir==='en2ru',prompt=en2ru?w.en:w.ru,answer=en2ru?w.ru:w.en;
   let lbl=qLabel(q);
   let h=`<div class="card" style="min-height:min(34vh,200px)"><div class="lbl">${lbl}</div>
-    <div class="word">${esc(prompt)}</div>${q.type==='tf'?`<div class="word sub">= ${esc(q.shown)}</div>`:''}</div>`;
+    <div class="word">${esc(prompt)}</div>${en2ru?ipaLine(w):''}${q.type==='tf'?`<div class="word sub">= ${esc(q.shown)}</div>`:''}</div>`;
   if(q.type==='mc')h+=`<div style="margin-top:14px">${q.opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>`;
   if(q.type==='tf')h+=`<div class="row2" style="margin-top:14px"><button class="btn tfy" data-tf="1">✓ True</button><button class="btn tfn" data-tf="0">✗ False</button></div>`;
   if(q.type==='type')h+=`<div style="margin-top:14px"><input class="inp" id="ta" placeholder="${t('Answer')}" ${NOASSIST}>
@@ -6983,8 +7022,8 @@ function startCards(review){
      `<div class="topbar"><div class="pbar"><i style="width:${i/deck.length*100}%"></i></div><span class="stat">${i+1}/${deck.length}</span></div>
       <div class="fc"><div class="card" id="cd">
         ${flip
-          ?`<div class="word">${esc(back)}</div>${exEn(w)?`<div class="ex">${esc(exEn(w))}${exRu(w)?`<small style="display:block;font-size:.85em;opacity:.8;margin-top:6px">${esc(exRu(w))}</small>`:''}</div>`:''}`
-          :`<div class="word">${esc(front)}</div><div class="tip">${t('tap to flip')}</div>`}
+          ?`<div class="word">${esc(back)}</div>${dir==='en'?'':ipaLine(w)}${exEn(w)?`<div class="ex">${esc(exEn(w))}${exRu(w)?`<small style="display:block;font-size:.85em;opacity:.8;margin-top:6px">${esc(exRu(w))}</small>`:''}</div>`:''}`
+          :`<div class="word">${esc(front)}</div>${dir==='en'?ipaLine(w):''}<div class="tip">${t('tap to flip')}</div>`}
       </div></div>
       <div class="row2"><button class="btn" id="no" style="color:var(--bad)">${ic('close',17)}${t("Don't know")}</button><button class="btn" id="yes" style="color:var(--ok)">${ic('check',17,2)}${t('Know')}</button></div>
       <div style="height:9px"></div><button class="spkb" id="sp" aria-label="${t('Pronounce')}">${ic('sound',24)}</button>${keysHint()}`;
@@ -7268,7 +7307,7 @@ function runTest(words,kinds,review,resume,asg){
     /* grading already happened in result() */
     const good=res.filter(r=>r.ok).length,pct=Math.round(good/res.length*100);
     const asgPass=asg?asgRecord(asg,pct):null;
-    if(asg){const seen=new Set(),uniq=a=>a.filter(x=>{const k=dkey(x.en);if(!k||seen.has(k))return false;seen.add(k);return true;});
+    if(asg){const seen=new Set(),uniq=a=>a.filter(x=>{const k=dkey(x.en,x.ru||'');if(!k||seen.has(k))return false;seen.add(k);return true;});
       const all=uniq((asg.words||[]).map(w=>({en:w.en,ru:w.ru||''})));seen.clear();
       window._asgAdd={lang:asg.lang||'en',title:asg.title||'',all,wrong:uniq(res.filter(r=>!r.ok).map(r=>({en:r.w.en,ru:r.w.ru||''})))};}
     /* a spelling slip is a mistake too — it is only listed apart so it reads clearly */
@@ -8190,9 +8229,9 @@ function knownOf(f,m){
   for(const [a,b] of SFX){if(f.length>a.length+2&&f.endsWith(a)){const r=m.get(f.slice(0,-a.length)+b);if(r)return r;}}
   return 0;
 }
-function findDup(lang,en){
-  const k=dkey(String(en).replace(/^to\s+/i,''));
-  for(const s of S.sets){if(setLangOf(s)!==lang)continue;for(const w of s.words)if(dkey(String(w.en).replace(/^to\s+/i,''))===k)return{w,s};}
+function findDup(lang,en,ru){
+  const k=dkey(en,ru||'');
+  for(const s of S.sets){if(setLangOf(s)!==lang)continue;for(const w of s.words)if(dkey(w.en,w.ru||'')===k)return{w,s};}
   return null;
 }
 const fmtDay=ts=>new Date(ts).toLocaleDateString(uiEn()?'en':'ru',{day:'numeric',month:'short'});
@@ -8668,8 +8707,8 @@ function rdForm(){
   rdFormUi();rdDupUi();rdTr(true);
 }
 function rdDupUi(){
-  const T=RD.T,en=(($('#rEn')||{}).value||'').trim(),box=$('#rDup'),btn=$('#rAdd');if(!box)return;
-  const d=en?findDup(T.lang,en):null;
+  const T=RD.T,en=(($('#rEn')||{}).value||'').trim(),ru=(($('#rRu')||{}).value||'').trim(),box=$('#rDup'),btn=$('#rAdd');if(!box)return;
+  const d=en?findDup(T.lang,en,ru):null;
   box.innerHTML=d?`<div class="rwdup">${t('Already in your list')} «${esc(d.s.name===ARCH_NAME?t('Archive'):d.s.name)}»: <b>${esc(d.w.ru||'')}</b></div>`:'';
   if(btn)btn.disabled=!!d;
 }
@@ -8793,12 +8832,12 @@ Object.assign(RU_DICT,{"in this text":"в этом тексте","Translate":"П
 function rdAdd(){
   const T=RD.T,en=($('#rEn')||{}).value.trim(),ru=($('#rRu')||{}).value.trim(),ex=($('#rEx')||{}).value.trim();
   if(!en)return;if(!ru)return toast(t('Enter a translation'));
-  if(findDup(T.lang,en))return toast('“'+en+'” '+t('is already in your list'));
+  if(findDup(T.lang,en,ru))return toast('“'+en+'” '+t('is already in your list'));
   const sel=$('#rList');
   let s=(sel&&S.sets.find(x=>x.id===sel.value))||lists().find(x=>x.id===S.settings.lastSet&&setLangOf(x)===T.lang)||lists().find(x=>setLangOf(x)===T.lang);
   if(!s){s={id:uid(),name:t('My words'),lang:T.lang,words:[],upd:Date.now(),synced:false};S.sets.push(s);}
   tmLearn(en,ru,T.lang);
-  s.words.unshift(newWord(en,ru,ex));S.settings.lastSet=s.id;
+  s.words.unshift(newWord(en,ru,ex,T.lang==='en'?ipaGuess(en,ru):''));S.settings.lastSet=s.id;
   (T.added||(T.added=[])).push(fold(RS.orig||en));T.upd=Date.now();
   save();rdClose();toast(t('Added ✓'));
   setTimeout(rdRefresh,60);
@@ -9012,8 +9051,8 @@ function asgLearn(id){
   const map=(S.asgSets&&typeof S.asgSets==='object')?S.asgSets:(S.asgSets={});
   let set=S.sets.find(z=>z.id===map[id]);
   if(!set){set={id:uid(),name:a.title||t('Assignment'),lang:a.lang,words:[],upd:Date.now(),synced:false};S.sets.push(set);map[id]=set.id;}
-  const have=new Set(set.words.map(w=>dkey(w.en)));
-  const mine=a.words.filter(w=>w.en&&!have.has(dkey(w.en))&&!findDup(set.lang,w.en));
+  const have=new Set(set.words.map(w=>dkey(w.en,w.ru||'')));
+  const mine=a.words.filter(w=>w.en&&!have.has(dkey(w.en,w.ru||''))&&!findDup(set.lang,w.en,w.ru));
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—','');nw.pos=posNow(i,mine.length);return nw;});
   set.words.unshift(...rows);set.upd=Date.now();set.synced=false;
   S.settings.lastSet=set.id;save();
@@ -9060,8 +9099,8 @@ function asgAddNew(){
 function asgAddDo(tid){
   const A=window._asgAdd,dst=S.sets.find(x=>x.id===tid);if(!A||!dst)return closeSheet();
   const r=document.querySelector('input[name="asgsc"]:checked'),src=(r&&r.value==='all')?A.all:(A.wrong.length&&r&&r.value==='wrong'?A.wrong:A.all);
-  const have=new Set(dst.words.map(w=>dkey(w.en))),fresh=[];let dup=0;
-  src.forEach(w=>{if(have.has(dkey(w.en))){dup++;return;}have.add(dkey(w.en));fresh.push(w);});
+  const have=new Set(dst.words.map(w=>dkey(w.en,w.ru||''))),fresh=[];let dup=0;
+  src.forEach(w=>{if(have.has(dkey(w.en,w.ru||''))){dup++;return;}have.add(dkey(w.en,w.ru||''));fresh.push(w);});
   const rows=fresh.map((w,i)=>{const nw=newWord(w.en,w.ru||'—','');nw.pos=posNow(i,fresh.length);return nw;});
   dst.words.unshift(...rows);dst.upd=Date.now();dst.synced=false;
   S.settings.lastSet=dst.id;save();closeSheet();
@@ -9336,7 +9375,7 @@ const libMine=()=>libOk()?LIBX.list.filter(x=>libTeacher()&&x.teacher_id===AUTH.
 const libFromTeacher=()=>libOk()?LIBX.list.filter(x=>x.teacher_id!==AUTH.user.id&&examSeen(x)):[];
 function libSubsOf(id){return LIBX.subs.filter(s=>s.lib_id===id).length;}
 function libLocal(x){const sub=(S.libSubs||{})[x.id];return sub?{sub,set:S.sets.find(s=>s.id===sub.setId)||null}:{sub:null,set:null};}
-function libNewWords(x,set){const have=new Set(set.words.map(w=>dkey(w.en)));return x.words.filter(w=>w.en&&!have.has(dkey(w.en)));}
+function libNewWords(x,set){const have=new Set(set.words.map(w=>dkey(w.en,w.ru||'')));return x.words.filter(w=>w.en&&!have.has(dkey(w.en,w.ru||'')));}
 /* sets from the teacher that changed since the student added them */
 function libUpdates(){
   let n=0;
@@ -9373,7 +9412,7 @@ const EXAM_ALSO={"ielts_t1a": ["hse:ne", "hse:ie"], "ielts_t1b": ["hse:ne", "hse
 
 Object.assign(RU_DICT,{"Answered":"Отвечено"});
 Object.assign(RU_DICT,{"Exam preparation":"Подготовка к экзаменам","Visible to students":"Видно ученикам","{a} of {b} visible to students":"{a} из {b} видны ученикам","Turned-on lists appear in your students’ Library. You can turn a list off at any time.":"Включённые списки появляются в Библиотеке учеников. Выбрать, кому их показывать, можно в любой момент.","Nothing here yet":"Здесь пока ничего нет","Your teacher has not opened any lists in this folder.":"Преподаватель пока не открыл ни одного списка в этой папке.","Couldn’t change — check your connection":"Не удалось изменить — проверьте соединение","Loading…":"Загрузка…","list":"список","lists2":"списка","lists":"списков",
- "Off":"Выкл","Everyone":"Всем","Everyone except {n}":"Всем, кроме {n}","{n} students":"{n} уч.","Nobody":"Никому","All students":"Всем ученикам","Chosen students":"Выбранным ученикам","Who sees it":"Кому видно","Open for everyone":"Открыть всем","Close for everyone":"Закрыть для всех","Choose students…":"Выбрать учеников…","This applies to every list in the folder.":"Это применится ко всем спискам папки.","New students get a list automatically only in the “All students” mode.":"Новые ученики получают список сами только в режиме «Всем ученикам».","You have no students yet.":"У вас пока нет учеников.","Select all":"Выбрать всех","Clear selection":"Снять выбор","Exam lists":"Списки для экзаменов","Access to exam lists":"Доступ к спискам для экзаменов","Choose which exam lists this student sees":"Выберите, какие списки для экзаменов видит этот ученик","Open all":"Открыть всё","Close all":"Закрыть всё","{a} of {b} open":"{a} из {b} открыто","Open or close lists for {name}":"Откройте или закройте списки для {name}","Save":"Сохранить"});
+ "Off":"Выкл","Everyone":"Всем","Everyone except {n}":"Всем, кроме {n}","{n} students":"{n} уч.","Nobody":"Никому","All students":"Всем ученикам","Chosen students":"Выбранным ученикам","Who sees it":"Кому видно","Open for everyone":"Открыть всем","Close for everyone":"Закрыть для всех","Choose students…":"Выбрать учеников…","This applies to every list in the folder.":"Это применится ко всем спискам папки.","New students get a list automatically only in the “All students” mode.":"Новые ученики получают список сами только в режиме «Всем ученикам».","You have no students yet.":"У вас пока нет учеников.","Select all students":"Выбрать всех","Clear selection":"Снять выбор","Exam lists":"Списки для экзаменов","Access to exam lists":"Доступ к спискам для экзаменов","Choose which exam lists this student sees":"Выберите, какие списки для экзаменов видит этот ученик","Open all":"Открыть всё","Close all":"Закрыть всё","{a} of {b} open":"{a} из {b} открыто","Open or close lists for {name}":"Откройте или закройте списки для {name}","Save":"Сохранить"});
 const EXM={ready:null,lists:null,synced:false};
 const exTxt=(r,e)=>((S.settings.lang||'ru')==='en'?e:r);
 const exFolder=id=>EXAM_FOLDERS.find(x=>x.id===id);
@@ -9525,7 +9564,7 @@ function examSheetDraw(){
   const o=(v,l)=>`<button data-m="${v}" class="${X.mode===v?'on':''}" onclick="exsMode('${v}')">${l}</button>`;
   sheet(`<h2>${esc(X.title)}</h2>
    <div class="field"><label>${t('Who sees it')}</label><div class="sel-opt" id="exsM">${o('off',t('Nobody'))}${o('all',t('All students'))}${o('some',t('Chosen students'))}</div></div>
-   ${X.mode==='some'?(st.length?`<div class="tbar" style="margin-top:4px"><span class="t">${X.sel.size}/${st.length}</span><button class="lnk" onclick="exsAll()">${X.sel.size>=st.length?t('Clear selection'):t('Select all')}</button></div>
+   ${X.mode==='some'?(st.length?`<div class="tbar" style="margin-top:4px"><span class="t">${X.sel.size}/${st.length}</span><button class="lnk" onclick="exsAll()">${X.sel.size>=st.length?t('Clear selection'):t('Select all students')}</button></div>
     <div class="wlist" style="max-height:38vh;overflow:auto">${st.map(s=>{const on=X.sel.has(sid8(s.id));return `<div class="item" onclick="exsTog('${sid8(s.id)}')"><span class="cbox ${on?'on':''}">${on?ic('check',14,2.4):''}</span><div class="t"><div class="en">${esc(s.display_name||'Student')}</div></div></div>`;}).join('')}</div>`
      :`<div class="hint" style="margin:8px 2px">${t('You have no students yet.')}</div>`):''}
    <div class="hint" style="margin:10px 2px">${X.folder?t('This applies to every list in the folder.')+' ':''}${t('New students get a list automatically only in the “All students” mode.')}</div>
@@ -9726,10 +9765,10 @@ function libAdd(){
   const x=LV&&LV.set;if(!x)return;
   let {sub,set}=libLocal(x);
   if(!set){set={id:uid(),name:libTitle(x),lang:x.lang||'en',words:[],upd:Date.now(),synced:false};S.sets.push(set);}
-  const have=new Set(set.words.map(w=>dkey(w.en)));
-  const fresh=x.words.filter(w=>w.en&&!have.has(dkey(w.en)));
+  const have=new Set(set.words.map(w=>dkey(w.en,w.ru||'')));
+  const fresh=x.words.filter(w=>w.en&&!have.has(dkey(w.en,w.ru||'')));
   const mine=[],dupes=[];
-  fresh.forEach(w=>{(findDup(set.lang,w.en)?dupes:mine).push(w);});
+  fresh.forEach(w=>{(findDup(set.lang,w.en,w.ru)?dupes:mine).push(w);});
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—',w.ex||'');nw.pos=posNow(i,mine.length);return nw;});
   set.words.unshift(...rows);set.upd=Date.now();set.synced=false;
   (S.libSubs||(S.libSubs={}))[x.id]={setId:set.id,ver:x.version||1,at:Date.now()};
@@ -9841,8 +9880,8 @@ function lePaste(){
   const sv=[impCard,impTerm];impCard='line';impTerm='auto';
   let rows;try{rows=txt.split(/\r?\n/).map(splitPair).filter(Boolean);}finally{impCard=sv[0];impTerm=sv[1];}
   if(!rows.length){$('#lePErr').textContent=t('Nothing to add');return;}
-  const have=new Set(LE.words.map(w=>dkey(w.en)));let skip=0;
-  const fresh=rows.filter(r=>{const k=dkey(r.en);if(have.has(k)){skip++;return false;}have.add(k);return true;});
+  const have=new Set(LE.words.map(w=>dkey(w.en,w.ru||'')));let skip=0;
+  const fresh=rows.filter(r=>{const k=dkey(r.en,r.ru||'');if(have.has(k)){skip++;return false;}have.add(k);return true;});
   LE.words=LE.words.filter(w=>w.en.trim()||w.ru.trim()).concat(fresh.map(r=>({en:r.en,ru:r.ru,ex:''})));
   if(!LE.words.length)LE.words.push({en:'',ru:'',ex:''});
   LE.dirty=true;closeSheet();leRows();toast(t('Added')+': '+fresh.length+(skip?' · '+t('already there')+': '+skip:''));
@@ -9852,7 +9891,7 @@ async function leSave(){
   const err=$('#leErr'),btn=$('#leGo');if(err)err.textContent='';
   const title=LE.title.trim();if(!title){err.textContent=t('Enter a name');return;}
   const seen=new Set(),words=[];
-  LE.words.forEach(w=>{const en=w.en.trim();if(!en)return;const k=dkey(en);if(seen.has(k))return;seen.add(k);words.push({en,ru:w.ru.trim(),ex:w.ex||''});});
+  LE.words.forEach(w=>{const en=w.en.trim();if(!en)return;const k=dkey(en,w.ru||'');if(seen.has(k))return;seen.add(k);words.push({en,ru:w.ru.trim(),ex:w.ex||''});});
   if(!words.length){err.textContent=t('No words');return;}
   const row={title,descr:LE.descr.trim(),level:LE.level,lang:LE.lang,status:LE.status,words,updated_at:new Date().toISOString()};
   if(LE.id&&JSON.stringify(words)!==LE.orig)row.version=(LE.ver||1)+1;
@@ -10925,7 +10964,7 @@ function vtAdd(all){
   const v=vtSt(),k=Array.isArray(v.k)?v.k:[];
   let pick=k;
   if(!all){const on=new Set([...document.querySelectorAll('.vtc')].filter(c=>c.checked).map(c=>+c.dataset.i));pick=k.filter((_,i)=>on.has(i));}
-  pick=pick.filter(x=>!findDup('en',x[0]));
+  pick=pick.filter(x=>!findDup('en',x[0],x[1]||''));
   if(!pick.length){toast(t('Added to the list'));VTX=false;return go('today');}
   const s={id:uid(),name:t('Vocabulary test')+' · '+vtDate(Date.now()),lang:'en',words:[],upd:Date.now(),synced:false};S.sets.push(s);
   pick.slice().reverse().forEach(x=>s.words.unshift(newWord(x[0],x[1])));
@@ -11004,7 +11043,7 @@ async function tVtAddSheet(sid){
   sheet(`<h2>${t('Words from the test')}</h2>${skel(2)}`);
   const c=await tVtWords(sid).catch(()=>({sets:[],words:[]}));
   const sets=(c.sets||[]).filter(x=>!x.deleted&&x.name!==ARCH_NAME&&(x.lang||DEF_LANG)==='en');
-  const have=new Set((c.words||[]).filter(w=>!w.deleted).map(w=>dkey(w.en)));
+  const have=new Set((c.words||[]).filter(w=>!w.deleted).map(w=>dkey(w.en,w.ru||'')));
   const rows=k.map((x,i)=>{const dup=have.has(fold(x[0]));return `<label class="it${dup?' dup':''}"><input type="checkbox" class="tvc" data-i="${i}" ${dup?'disabled':'checked'}><span><b>${esc(x[0])}</b><small>${dup?t('Already in the dictionary'):esc(x[1])}</small></span></label>`;}).join('');
   const n=k.filter(x=>!have.has(fold(x[0]))).length;
   sheet(`<h2>${t('Words from the test')}</h2>
@@ -11658,6 +11697,8 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){clearTimeout(_pushTimer);cloudPush();return;}
   liveStart();cloudPull().then(()=>{softRender();cloudPush();});setTimeout(pingSeen,1500);
 });
+/* v212: the transcription dictionary arrives in the background, so study cards can show it at once */
+setTimeout(()=>{try{if(S.sets.some(x=>setLangOf(x)==='en'))ipaLoad();}catch(e){}},6000);
 addEventListener('pagehide',()=>{if(cloudEnabled()){clearTimeout(_pushTimer);cloudPush();}});
 addEventListener('online',()=>{if(cloudEnabled()){liveStop();liveStart();cloudPull().then(()=>{softRender();cloudPush();});}});
 setInterval(pingSeen,120000);
