@@ -3068,7 +3068,9 @@ async function cloudPull(opt){
     const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||srvAtGone()||!meta.since||Date.now()-(meta.full||0)>SYNC_FULL_MS;
     let deltaOk=false;
     if(!full){
-      const since=new Date(+new Date(meta.since)-60000).toISOString();   /* a minute of overlap: slow transactions */
+      /* a minute of overlap only right after a change (two writes landing at once); otherwise strictly "newer than",
+         so an account where nothing changed gets an empty answer every time */
+      const st=+new Date(meta.since),since=new Date(nowS()-st<120000?st-60000:st).toISOString();
       const [ds,dw]=await Promise.all([fetchDelta('sets',me,since),fetchDelta('words',me,since)]);
       if(ds.complete&&dw.complete){
         const ls=ds.rows.filter(r=>!r.deleted),lw=dw.rows.filter(r=>!r.deleted);

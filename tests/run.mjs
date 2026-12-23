@@ -655,6 +655,10 @@ await check('синхронизация: загружается только и�
     // ничего не изменилось — снова только маленький запрос
     calls={full:0,delta:0};await cloudPull();
     if(calls.full||!calls.delta)throw new Error('пустая проверка повела себя неверно');
+    // все строки с одной отметкой (как после миграции): повторная проверка не возвращает их снова
+    let got=0;const keepFrom=sb.from;sb.from=tb=>{const b=keepFrom(tb);const r0=b.range;b.range=(x,y)=>r0(x,y).then(res=>{got+=(res.data||[]).length;return res;});return b;};
+    await cloudPull();sb.from=keepFrom;
+    if(got)throw new Error('без изменений вернулось строк: '+got);
     // «Синхронизировать сейчас» — полная
     calls={full:0,delta:0};await cloudPull({full:true});
     if(calls.full<2)throw new Error('ручная синхронизация не полная');
