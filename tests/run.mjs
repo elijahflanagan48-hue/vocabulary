@@ -601,6 +601,28 @@ await check('транскрипция: на карточке, у слов с to 
   if(S.settings.lang==='ru'&&t('Select all students')!=='Выбрать все')throw new Error('у учеников не «Выбрать все»: '+t('Select all students'));
 }));
 
+await check('серия: нет предложения спасти серию, если вчера занимались', async pg => pg.evaluate(async () => {
+  const D=86400000,k0=dayKey(),k1=dayKey(new Date(Date.now()-D)),k2=dayKey(new Date(Date.now()-2*D));
+  const ids=n=>Array.from({length:n},(_,i)=>'q'+i);
+  // 1) в профиле застряло предложение от старого устройства
+  S.stats=Object.assign({},DEF_STATS,{goal:15,day:k0,ids:ids(23),met:true,streak:70,best:70,rs:{n:68,day:k0,done:false}});
+  if(rsOpen())throw new Error('предложение показано при серии 70');
+  if(S.stats.rs)throw new Error('застрявшее предложение не убрано');
+  // 2) это устройство давно не открывали: свернуло серию само, а облако знает, что вчера занимались
+  S.stats=Object.assign({},DEF_STATS,{goal:15,day:k2,ids:ids(15),met:true,streak:68,best:68});
+  rollDay();
+  if(!rsOpen())throw new Error('само по себе устройство должно предложить спасение');
+  mergeStats({day:k1,ids:ids(17),met:true,streak:69,best:69,goal:15});
+  if(rsOpen()||S.stats.rs)throw new Error('после синхронизации предложение осталось');
+  if(S.stats.streak!==69)throw new Error('серия после синхронизации '+S.stats.streak);
+  // 3) настоящий пропуск: предложение есть, спасение не уменьшает серию
+  S.stats=Object.assign({},DEF_STATS,{goal:10,day:k2,ids:ids(10),met:true,streak:40,best:40});
+  rollDay();
+  if(!rsOpen())throw new Error('при настоящем пропуске нет предложения');
+  S.stats.ids=ids(20);rsCheck();
+  if(S.stats.streak!==42)throw new Error('спасение дало '+S.stats.streak);
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;

@@ -2137,11 +2137,15 @@ function rsRecover(){
   }catch(e){}
 }
 /* the rescue is open today and not finished yet */
-function rsOpen(){const r=S.stats.rs;return !!(r&&r.day===S.stats.day&&!r.done&&r.n>0);}
+/* v214: the rescue offer exists only while the chain is really broken. A device opened after a few days away
+   may have offered it from its own old state; once the real streak (from the other device) shows that
+   yesterday was studied, the offer is gone. */
+function rsLive(st){const r=st&&st.rs;if(!(r&&r.day===st.day&&!r.done&&r.n>0))return false;return ((+st.streak||0)-(st.met?1:0))<r.n;}
+function rsOpen(){const st=S.stats;if(st.rs&&!st.rs.done&&st.rs.day===st.day&&!rsLive(st)){st.rs=null;}return rsLive(st);}
 function rsCheck(){
   const st=S.stats;if(!rsOpen())return;
   if(st.ids.length>=2*(st.goal||10)){
-    st.streak=st.rs.n+2;st.rs.done=true;if(st.streak>(st.best||0))st.best=st.streak;st.upd=Date.now();
+    st.streak=Math.max(+st.streak||0,st.rs.n+2);st.rs.done=true;if(st.streak>(st.best||0))st.best=st.streak;st.upd=Date.now();
     try{toast(t('Streak rescued!')+' 🛟 '+st.streak+' '+plr(st.streak,t('day'),t('day2'),t('days')));}catch(e){}
     celMark();
   }
@@ -2817,6 +2821,7 @@ function mergeStats(r){
       const base=Math.max(L.streak-(L.met?1:0),R.streak-(R.met?1:0),0);
       streak=base+(met?1:0);
       rs=rsPick(L.rs,R.rs,K);
+      if(rs&&!rs.done&&base>=rs.n)rs=null;
     }
     const sig=o=>JSON.stringify([o.day,(o.ids||[]).length,!!o.met,o.streak||0,o.rs||null]);
     const before=sig(l);
