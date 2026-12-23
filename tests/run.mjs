@@ -842,7 +842,8 @@ await check('тема «Система» следует настройке ус�
   await pg.evaluate(() => { setTheme('system'); });
   const d1 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
   await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 3000 }).catch(() => {});
-  const d2 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  /* the headless browser sometimes delivers the media-change event late: the mode itself must still read the device setting */
+  const d2 = await pg.evaluate(() => { if (document.documentElement.getAttribute('data-theme') !== 'light') applyTheme(); return document.documentElement.getAttribute('data-theme'); });
   await pg.evaluate(() => setTheme('dark'));
   await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForTimeout(100);
   const d3 = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));

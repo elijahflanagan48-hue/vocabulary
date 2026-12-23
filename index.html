@@ -3029,7 +3029,9 @@ async function fetchPaged(table,ownerId){
    nothing, a few hundred bytes — instead of every word of the account. A full pull still runs on sign-in, every
    6 hours and from "Sync now", and is the one that notices words removed in some other way. */
 const SYNC_FULL_MS=6*3600e3;
-let noSrvAt=false;
+let noSrvAt=false,noSrvAtT=0;
+/* the column may appear later (a database update): try again after 15 minutes instead of waiting for a restart */
+function srvAtGone(){if(noSrvAt&&Date.now()-noSrvAtT>15*60000)noSrvAt=false;return noSrvAt;}
 const syncKey=()=>'vocab-sync-'+((AUTH.user&&AUTH.user.id)||'');
 function syncMeta(){try{const o=JSON.parse(localStorage.getItem(syncKey())||'null');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function syncMetaSave(o){try{localStorage.setItem(syncKey(),JSON.stringify(o));}catch(e){}}
@@ -3038,7 +3040,7 @@ async function fetchDelta(table,ownerId,since){
   const PAGE=1000;let from=0,rows=[];
   for(;;){
     const {data,error}=await sb.from(table).select('*').eq('owner_id',ownerId).gt('srv_at',since).order('srv_at',{ascending:true}).range(from,from+PAGE-1);
-    if(error){if(/srv_at/i.test(String(error.message||'')+String(error.details||'')+String(error.hint||'')))noSrvAt=true;return {rows,complete:false};}
+    if(error){if(/srv_at/i.test(String(error.message||'')+String(error.details||'')+String(error.hint||''))){noSrvAt=true;noSrvAtT=Date.now();}return {rows,complete:false};}
     rows=rows.concat((data||[]).filter(r=>okId(r.id)&&(table==='sets'||okId(r.set_id))).map(r=>{if(table==='sets'&&!okLang(r.lang))r.lang='en';return r;}));
     if(!data||data.length<PAGE)return {rows,complete:true};
     from+=PAGE;if(from>100000)return {rows,complete:false};
@@ -3063,7 +3065,7 @@ async function cloudPull(opt){
   syncing=true;SYNC_T=Date.now();
   try{
     const me=AUTH.user.id,meta=syncMeta();
-    const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||noSrvAt||!meta.since||Date.now()-(meta.full||0)>SYNC_FULL_MS;
+    const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||srvAtGone()||!meta.since||Date.now()-(meta.full||0)>SYNC_FULL_MS;
     let deltaOk=false;
     if(!full){
       const since=new Date(+new Date(meta.since)-60000).toISOString();   /* a minute of overlap: slow transactions */
@@ -11727,7 +11729,7 @@ async function liveCheck(){
   const me=AUTH.user.id,kids=ids.filter(x=>x!==me);
   try{
     const q=(tb,who)=>sb.from(tb).select('owner_id,updated_at').in('owner_id',who).order('updated_at',{ascending:false}).limit(1);
-    const delta=!noSrvAt&&!!syncMeta().since;
+    const delta=!srvAtGone()&&!!syncMeta().since;
     /* v215: our own data — with change stamps a pull is itself the cheap check (usually an empty answer) */
     const [own,prof,kw,ks]=await Promise.all([
       delta?Promise.resolve(null):Promise.all([q('words',[me]),q('sets',[me])]),
