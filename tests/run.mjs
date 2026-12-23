@@ -623,6 +623,48 @@ await check('серия: нет предложения спасти серию, 
   if(S.stats.streak!==42)throw new Error('спасение дало '+S.stats.streak);
 }));
 
+await check('синхронизация: загружается только изменённое, удаления доходят', async pg => pg.evaluate(async () => {
+  const keep={sb:sb,ce:window.cloudEnabled,ea:window.ensureAuth,pp:window.pullPrefs,user:AUTH.user};
+  const db={sets:[{id:'s1',owner_id:'me',name:'L',lang:'en',updated_at:'2026-12-23T10:00:00.000Z',srv_at:'2026-12-23T10:00:00.000Z',deleted:false}],
+    words:[{id:'w1',set_id:'s1',owner_id:'me',en:'one',ru:'один',updated_at:'2026-12-23T10:00:00.000Z',srv_at:'2026-12-23T10:00:01.000Z',deleted:false},
+           {id:'w2',set_id:'s1',owner_id:'me',en:'two',ru:'два',updated_at:'2026-12-23T10:00:00.000Z',srv_at:'2026-12-23T10:00:02.000Z',deleted:false}]};
+  let calls={full:0,delta:0},noCol=false;
+  const qb=tb=>{let r=db[tb].slice(),isDelta=false,isFull=false;const api={
+    select(){return api;},order(){return api;},in(){return api;},limit(){return api;},
+    eq(k,v){if(k==='deleted')isFull=true;r=r.filter(x=>x[k]===v);return api;},
+    gt(k,v){isDelta=true;r=r.filter(x=>x[k]>v);return api;},
+    range(a,b){if(isDelta){calls.delta++;if(noCol)return Promise.resolve({data:null,error:{message:'column words.srv_at does not exist'}});}if(isFull)calls.full++;return Promise.resolve({data:JSON.parse(JSON.stringify(r.slice(a,b+1))),error:null});}};return api;};
+  sb={from:qb,channel:null};window.cloudEnabled=()=>true;window.ensureAuth=async()=>true;window.pullPrefs=async()=>{};
+  AUTH.user={id:'me'};S.sets=[];
+  try{
+    localStorage.removeItem(syncKey());noSrvAt=false;SYNC_FULL_NEXT=false;syncing=false;
+    await cloudPull();
+    if(calls.full<2)throw new Error('первый раз должна быть полная загрузка');
+    const s1=S.sets.find(x=>x.id==='s1');if(!s1||s1.words.length!==2)throw new Error('полная загрузка не дала 2 слова');
+    if(syncMeta().since!=='2026-12-23T10:00:02.000Z')throw new Error('не запомнена отметка: '+syncMeta().since);
+    // на другом устройстве: w2 исправили, w1 удалили
+    Object.assign(db.words[1],{ru:'двойка',updated_at:'2026-12-23T11:00:00.000Z',srv_at:'2026-12-23T11:00:00.000Z'});
+    Object.assign(db.words[0],{deleted:true,updated_at:'2026-12-23T11:00:01.000Z',srv_at:'2026-12-23T11:00:01.000Z'});
+    calls={full:0,delta:0};
+    await cloudPull();
+    if(calls.full)throw new Error('вторая загрузка снова полная');
+    if(calls.delta<2)throw new Error('нет загрузки изменений');
+    const ws=S.sets.find(x=>x.id==='s1').words;
+    if(ws.find(w=>w.id==='w1'))throw new Error('удалённое на другом устройстве слово осталось');
+    if((ws.find(w=>w.id==='w2')||{}).ru!=='двойка')throw new Error('изменение не пришло');
+    // ничего не изменилось — снова только маленький запрос
+    calls={full:0,delta:0};await cloudPull();
+    if(calls.full||!calls.delta)throw new Error('пустая проверка повела себя неверно');
+    // «Синхронизировать сейчас» — полная
+    calls={full:0,delta:0};await cloudPull({full:true});
+    if(calls.full<2)throw new Error('ручная синхронизация не полная');
+    // база без отметок: откат на полную загрузку
+    noCol=true;calls={full:0,delta:0};await cloudPull();
+    if(!noSrvAt||calls.full<2)throw new Error('без колонки srv_at нет отката на полную загрузку');
+  }finally{noSrvAt=false;syncing=false;sb=keep.sb;window.cloudEnabled=keep.ce;window.ensureAuth=keep.ea;window.pullPrefs=keep.pp;AUTH.user=keep.user;localStorage.removeItem('vocab-sync-me');}
+  if(Math.abs(nowS()-Date.now())>11000)throw new Error('часы сервера применены неверно');
+}));
+
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
   eval('(' + seed + ')()');
   const calls = []; const auth0 = sb && sb.auth;

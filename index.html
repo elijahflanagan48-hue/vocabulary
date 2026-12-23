@@ -1682,7 +1682,7 @@ function fix(d){
   d.stats=Object.assign({},DEF_STATS,d.stats||{});
   if(!Array.isArray(d.stats.ids))d.stats.ids=[];
   /* older saves have no upd — stamp them once so an existing streak gets pushed */
-  if(!d.stats.upd&&(d.stats.streak||d.stats.best||d.stats.day))d.stats.upd=Date.now();
+  if(!d.stats.upd&&(d.stats.streak||d.stats.best||d.stats.day))d.stats.upd=nowS();
   /* a list with no language is English — that is all there was before */
   d.sets=(d.sets||[]).filter(s=>s&&okId(s.id)).map(s=>({id:s.id,name:s.name,lang:LANG_MAP[s.lang]?s.lang:DEF_LANG,upd:s.upd||Date.now(),synced:!!s.synced,words:(s.words||[]).filter(w=>w&&okId(w.id)).map((w,wi)=>({
     id:w.id,pos:w.pos!=null?w.pos:wi,mark:w.mark||0,en:w.en,ru:w.ru,ex:w.ex||'',ipa:w.ipa||'',box:w.box||0,arch:!!w.arch,ok:w.ok||0,bad:w.bad||0,added:w.added||Date.now(),aat:w.aat||0,
@@ -1815,7 +1815,14 @@ const posNow=(i=0,n=1)=>-Math.floor(Date.now()/1000)-(n-i);
 const MARKS=6;
 function sortPos(s){s.words=s.words.map((w,i)=>[w,i]).sort((a,b)=>((a[0].pos||0)-(b[0].pos||0))||(a[1]-b[1])).map(x=>x[0]);}
 const newWord=(en,ru,ex='',ipa='')=>({id:uid(),en:en.trim(),ru:ru.trim(),ex:ex.trim(),ipa:ipa.trim(),box:0,arch:false,pos:posNow(),mark:0,ok:0,bad:0,added:Date.now(),due:0,rep:0,upd:Date.now(),synced:false});
-const touch=x=>{x.upd=Date.now();x.synced=false;};
+/* v215: change times follow the server's clock. Which of two edits wins is decided by their times, and a phone
+   whose clock runs a few minutes fast or slow would otherwise win or lose every conflict. The offset is learnt
+   from the Date header of database answers and used only when it is more than 10 seconds. */
+var CLOCK_OFF=0;try{CLOCK_OFF=+localStorage.getItem('vocab-clock-off')||0;}catch(e){}
+function clockLearn(h){const t=Date.parse(h||'');if(!t)return;const off=t-Date.now();
+  CLOCK_OFF=Math.abs(off)>10000?Math.round(off):0;try{localStorage.setItem('vocab-clock-off',String(CLOCK_OFF));}catch(e){}}
+function nowS(){return Date.now()+(+CLOCK_OFF||0);}
+const touch=x=>{x.upd=nowS();x.synced=false;};
 const curSet=()=>S.sets.find(s=>s.id===(view.id||view.set));
 /* new words land in the list you are filtered to, else the last one you used */
 function addTarget(){
@@ -2115,7 +2122,7 @@ function rollDay(){
   const oneGap=(st.day===y2&&st.met)||(st.day===y&&!st.met&&(st.streak||0)>0);
   st.rs=(oneGap&&(st.streak||0)>0)?{n:st.streak,day:k,done:false}:null;
   if(!(st.day===y&&st.met))st.streak=0;
-  st.day=k;st.ids=[];st.met=false;st.upd=Date.now();
+  st.day=k;st.ids=[];st.met=false;st.upd=nowS();
 }
 /* v171: the day may already have been rolled by an older version (streak reset, no rescue offered).
    Rebuild the chance from the activity journal: yesterday below the goal, the day before and earlier at or above it. */
@@ -2132,7 +2139,7 @@ function rsRecover(){
     if(n<1)return;
     const first=Math.min(...Object.keys(a).map(Number));
     if(t0-1-n<=first)n=Math.max(n,st.best||0);      /* the run goes back to where the journal begins */
-    st.rs={n,day:k,done:false};st.upd=Date.now();
+    st.rs={n,day:k,done:false};st.upd=nowS();
     if(st.ids.length>=2*goal)rsCheck();
   }catch(e){}
 }
@@ -2145,7 +2152,7 @@ function rsOpen(){const st=S.stats;if(st.rs&&!st.rs.done&&st.rs.day===st.day&&!r
 function rsCheck(){
   const st=S.stats;if(!rsOpen())return;
   if(st.ids.length>=2*(st.goal||10)){
-    st.streak=Math.max(+st.streak||0,st.rs.n+2);st.rs.done=true;if(st.streak>(st.best||0))st.best=st.streak;st.upd=Date.now();
+    st.streak=Math.max(+st.streak||0,st.rs.n+2);st.rs.done=true;if(st.streak>(st.best||0))st.best=st.streak;st.upd=nowS();
     try{toast(t('Streak rescued!')+' 🛟 '+st.streak+' '+plr(st.streak,t('day'),t('day2'),t('days')));}catch(e){}
     celMark();
   }
@@ -2157,7 +2164,7 @@ function bumpStudy(id,ok){
   const goal=st.goal||10;
   if(!st.met&&st.ids.length>=goal){st.met=true;st.streak=(st.streak||0)+1;if(st.streak>(st.best||0))st.best=st.streak;if(!rsOpen())celMark();}
   rsCheck();
-  st.upd=Date.now();
+  st.upd=nowS();
 }
 function todayCount(){rollDay();return S.stats.ids.length;}
 
@@ -2344,7 +2351,7 @@ function applyTheme(){
 function themeIcon(){return ic(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon');}
 function toggleTheme(){const dark=document.documentElement.getAttribute('data-theme')==='dark';S.settings.theme=dark?'light':'dark';save();applyTheme();stgRefresh();themeSync();}
 function themeSync(){try{document.querySelectorAll('button[aria-label="Theme"]').forEach(b=>{b.innerHTML=themeIcon();});}catch(e){}}
-function setLang(l){S.settings.lang=l;S.settings.upd=Date.now();save();render();stgRefresh();}
+function setLang(l){S.settings.lang=l;S.settings.upd=nowS();save();render();stgRefresh();}
 const NBGS=[['none','None'],['stars','Starry sky'],['aurora','Aurora'],['milky','Milky Way'],['city','City']];
 const DBGS=[['none','None'],['dawn','Dawn'],['dots','Dots'],['sea','Sea']];
 const DBG_TOP={dawn:'#fde9dc',dots:'#eaf0fa',sea:'#e6f1fd'};
@@ -2353,7 +2360,7 @@ function setBg(v){S.settings.bg=v;save();applyTheme();stgRefresh();}
 const PALS=[['classic','Classic','#1f66ee','#a8ccff'],['glass','Glass'],['blocks','Blocks'],['bento','Bento'],['pixel','Pixel'],['comic','Comic']];
 const PAL_BG={glass:['#cfe3ff','#081430'],blocks:['#f3f6ff','#0b1230'],bento:['#eef2f8','#0a0e16'],pixel:['#e6ecff','#1b2a6b'],comic:['#ffffff','#0d1430']};
 function palTop(dark,db){const p=S.settings.pal,x=PAL_BG[p];if(x)return dark?x[1]:(db&&db!=='none'&&DBG_TOP[db])||x[0];return dark?'#070c17':(DBG_TOP[db]||'#f3f6fb');}
-function setPal(v){S.settings.pal=v;S.settings.upd=Date.now();save();applyTheme();stgRefresh();themeSync();}
+function setPal(v){S.settings.pal=v;S.settings.upd=nowS();save();applyTheme();stgRefresh();themeSync();}
 function setTheme(m){S.settings.theme=m;save();applyTheme();stgRefresh();themeSync();}
 function useLocation(){
   if(!navigator.geolocation)return toast(t('Location not available'));
@@ -2712,7 +2719,7 @@ function sbOnce(u,init){
   if(outer){if(outer.aborted)ac.abort();else outer.addEventListener('abort',()=>ac.abort(),{once:true});}
   const t=setTimeout(()=>ac.abort(),SB_DEADLINE);
   return fetch(u,Object.assign({},init||{},{signal:ac.signal}))
-    .then(r=>r.arrayBuffer().then(b=>new Response(r.status===204||r.status===205||r.status===304?null:b,{status:r.status,statusText:r.statusText,headers:r.headers})))
+    .then(r=>{try{if(r.ok)clockLearn(r.headers.get('date'));}catch(e){}return r;}).then(r=>r.arrayBuffer().then(b=>new Response(r.status===204||r.status===205||r.status===304?null:b,{status:r.status,statusText:r.statusText,headers:r.headers})))
     .catch(e=>{if(!(outer&&outer.aborted)&&ac.signal.aborted){const x=new TypeError('Сервер не ответил за '+SB_DEADLINE/1000+' с');x.timeout=true;throw x;}throw e;})
     .finally(()=>clearTimeout(t));
 }
@@ -3017,19 +3024,68 @@ async function fetchPaged(table,ownerId){
     if(from>100000)return {rows,complete:false};   /* never loop forever */
   }
 }
-async function cloudPull(){
+/* v215: "only what changed". Every row carries a server change stamp (srv_at, set by the database itself, so a wrong
+   clock on a phone cannot hide a change). A normal pull asks only for rows changed since the last one — usually
+   nothing, a few hundred bytes — instead of every word of the account. A full pull still runs on sign-in, every
+   6 hours and from "Sync now", and is the one that notices words removed in some other way. */
+const SYNC_FULL_MS=6*3600e3;
+let noSrvAt=false;
+const syncKey=()=>'vocab-sync-'+((AUTH.user&&AUTH.user.id)||'');
+function syncMeta(){try{const o=JSON.parse(localStorage.getItem(syncKey())||'null');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+function syncMetaSave(o){try{localStorage.setItem(syncKey(),JSON.stringify(o));}catch(e){}}
+const maxSrv=(a,rows)=>rows.reduce((m,r)=>r&&r.srv_at&&+new Date(r.srv_at)>+new Date(m||0)?r.srv_at:m,a||'');
+async function fetchDelta(table,ownerId,since){
+  const PAGE=1000;let from=0,rows=[];
+  for(;;){
+    const {data,error}=await sb.from(table).select('*').eq('owner_id',ownerId).gt('srv_at',since).order('srv_at',{ascending:true}).range(from,from+PAGE-1);
+    if(error){if(/srv_at/i.test(String(error.message||'')+String(error.details||'')+String(error.hint||'')))noSrvAt=true;return {rows,complete:false};}
+    rows=rows.concat((data||[]).filter(r=>okId(r.id)&&(table==='sets'||okId(r.set_id))).map(r=>{if(table==='sets'&&!okLang(r.lang))r.lang='en';return r;}));
+    if(!data||data.length<PAGE)return {rows,complete:true};
+    from+=PAGE;if(from>100000)return {rows,complete:false};
+  }
+}
+/* rows the server marked deleted: gone here too, unless this device changed them later and has not sent that yet */
+function applyDeleted(ds,dw){
+  let hit=false;
+  dw.forEach(r=>{const f=findWord(r.id);if(!f)return;if(f.w.synced===false&&(f.w.upd||0)>+new Date(r.updated_at))return;
+    f.s.words=f.s.words.filter(x=>x!==f.w);hit=true;});
+  ds.forEach(r=>{const l=S.sets.find(x=>x.id===r.id);if(!l)return;if(l.synced===false&&(l.upd||0)>+new Date(r.updated_at))return;
+    if(l.words.some(w=>w.synced===false))return;S.sets=S.sets.filter(x=>x!==l);hit=true;});
+  if(hit){_lgIdx=null;persist();}
+  return hit;
+}
+let SYNC_FULL_NEXT=false;
+function syncFullSoon(){SYNC_FULL_NEXT=true;}
+async function cloudPull(opt){
   if(!cloudEnabled())return;
   await ensureAuth();
-  if(syncBusy()){PULLAGAIN=true;return;}
+  if(syncBusy()){PULLAGAIN=true;if(opt&&opt.full)SYNC_FULL_NEXT=true;return;}
   syncing=true;SYNC_T=Date.now();
   try{
-    const me=AUTH.user.id;
-    const [rs,rw]=await Promise.all([fetchPaged('sets',me),fetchPaged('words',me)]);
-    if(!rs.complete||!rw.complete){
-      /* a partial answer must never look like "everything else was deleted" */
-      mergeCloud(rs.rows,rw.rows,false);await pullPrefs(me);syncing=false;return;
+    const me=AUTH.user.id,meta=syncMeta();
+    const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||noSrvAt||!meta.since||Date.now()-(meta.full||0)>SYNC_FULL_MS;
+    let deltaOk=false;
+    if(!full){
+      const since=new Date(+new Date(meta.since)-60000).toISOString();   /* a minute of overlap: slow transactions */
+      const [ds,dw]=await Promise.all([fetchDelta('sets',me,since),fetchDelta('words',me,since)]);
+      if(ds.complete&&dw.complete){
+        const ls=ds.rows.filter(r=>!r.deleted),lw=dw.rows.filter(r=>!r.deleted);
+        if(ls.length||lw.length)mergeCloud(ls,lw,false);
+        applyDeleted(ds.rows.filter(r=>r.deleted),dw.rows.filter(r=>r.deleted));
+        meta.since=maxSrv(meta.since,ds.rows.concat(dw.rows));meta.n=(meta.n||0)+1;syncMetaSave(meta);
+        deltaOk=true;
+      }
     }
-    mergeCloud(rs.rows,rw.rows,true);
+    if(!deltaOk){
+      const [rs,rw]=await Promise.all([fetchPaged('sets',me),fetchPaged('words',me)]);
+      if(!rs.complete||!rw.complete){
+        /* a partial answer must never look like "everything else was deleted" */
+        mergeCloud(rs.rows,rw.rows,false);await pullPrefs(me);syncing=false;return;
+      }
+      mergeCloud(rs.rows,rw.rows,true);
+      SYNC_FULL_NEXT=false;
+      const m2=syncMeta();m2.since=maxSrv('',rs.rows.concat(rw.rows))||m2.since||'';m2.full=Date.now();syncMetaSave(m2);
+    }
     await pullPrefs(me);
   }catch(e){}
   syncing=false;
@@ -3542,7 +3598,7 @@ Object.assign(RU_DICT,{"Change password":"Сменить пароль","Current 
 function unsentN(){let n=S.sets.filter(x=>!x.synced).length;S.sets.forEach(x=>x.words.forEach(w=>{if(!w.synced)n++;}));return n;}
 async function manualSync(){
   if(!cloudEnabled())return toast(t('Not signed in'));
-  topLoad(true);noPrefsSync=false;prefsErr='';statsSyncedUpd=-1;settingsSyncedUpd=-1;try{await cloudPull();await cloudPush();}finally{topLoad(false);}softRender();
+  topLoad(true);noPrefsSync=false;prefsErr='';statsSyncedUpd=-1;settingsSyncedUpd=-1;try{await cloudPull({full:true});await cloudPush();}finally{topLoad(false);}softRender();
   if(prefsErr){toast(t('Streak/settings not synced')+': '+prefsErr);}else if(unsentN()){toast(t('Not sent to the cloud')+': '+unsentN());}else toast(t('Synced ✓'));
 }
 async function linkTeacher(){
@@ -5834,7 +5890,7 @@ function goalSheet(){
      <div class="hint">${t('Current:')} <b>${S.stats.streak||0}</b> ${plr(S.stats.streak||0,t('day'),t('day2'),t('days'))} · ${t('best:')} <b>${S.stats.best||0}</b></div></div>
    <button class="btn ghost" onclick="closeSheet()">${t('Close')}</button>`);
 }
-function setGoal(v){S.stats.goal=v;rollDay();setTimeout(()=>{try{rsCheck();}catch(e){}},0);if(!S.stats.met&&S.stats.ids.length>=v){S.stats.met=true;S.stats.streak=(S.stats.streak||0)+1;if(S.stats.streak>(S.stats.best||0))S.stats.best=S.stats.streak;celMark();}S.stats.upd=Date.now();save();goalSheet();render();}
+function setGoal(v){S.stats.goal=v;rollDay();setTimeout(()=>{try{rsCheck();}catch(e){}},0);if(!S.stats.met&&S.stats.ids.length>=v){S.stats.met=true;S.stats.streak=(S.stats.streak||0)+1;if(S.stats.streak>(S.stats.best||0))S.stats.best=S.stats.streak;celMark();}S.stats.upd=nowS();save();goalSheet();render();}
 
 /* ---------- review settings ---------- */
 function srSheet(){
@@ -5875,7 +5931,7 @@ function srSet(k,v){
   S.settings.sr=Object.assign({},srCfg(),{[k]:v});
   if(k==='plan'){S.settings.sr.picked=true;if(v!=='custom')S.settings.sr.days=null;}
   if(k==='on'&&v===true)S.sets.forEach(s=>s.words.forEach(w=>{if(w.arch&&!w.due)srSchedule(w,true);}));
-  S.settings.upd=Date.now();save();srSheet();render();
+  S.settings.upd=nowS();save();srSheet();render();
 }
 function srCustom(){
   const raw=($('#srDays')||{}).value||'';
@@ -5883,7 +5939,7 @@ function srCustom(){
   if(!days.length)return toast(t('Enter days, e.g. 1, 3, 7, 14'));
   days.sort((a,b)=>a-b);
   S.settings.sr=Object.assign({},srCfg(),{plan:'custom',days});
-  S.settings.upd=Date.now();save();srSheet();toast(t('Schedule saved ✓'));
+  S.settings.upd=nowS();save();srSheet();toast(t('Schedule saved ✓'));
 }
 
 /* ---------- settings / backup ---------- */
@@ -5934,7 +5990,7 @@ function settingsInner(){
      <div class="hint">${t('Sound plays when you finish a session or extend your streak.')}</div></div>
    ${(()=>{const ls=langsUsed();return (!ls.length||ls.indexOf('en')>=0)?
      `<div class="field"><label>${t('Pronunciation')}</label>
-       <select class="inp" onchange="S.settings.accent=this.value;S.settings.upd=Date.now();save();const vs=$('#voiceSel');if(vs)vs.innerHTML=voiceOptions()">
+       <select class="inp" onchange="S.settings.accent=this.value;S.settings.upd=nowS();save();const vs=$('#voiceSel');if(vs)vs.innerHTML=voiceOptions()">
          <option value="uk" ${ac==='uk'?'selected':''}>${t('British — academic')}</option>
          <option value="us" ${ac==='us'?'selected':''}>${t('American')}</option></select>
        <div class="hint">${ls.length>1?t('Only for English lists.')+' ':''}${t('The voice comes from your device. For the most natural English on iPhone: Settings → Accessibility → Spoken Content → Voices → English → download an')} <b>Enhanced</b> ${t('voice.')}</div></div>
@@ -5946,7 +6002,7 @@ function settingsInner(){
    ${langsUsed().filter(c=>c!=='en'&&langInfo(c).tts).map(c=>`<div class="field"><label>${t('Voice')} · ${esc(langName(c))}</label>
      <select class="inp" onchange="setVoiceL('${c}',this.value)">${voiceOptionsL(c)}</select></div>`).join('')}
    <div class="field"><label>${t('Auto-translate')}</label>
-     <select class="inp" onchange="S.settings.prov=this.value;S.settings.upd=Date.now();save()">
+     <select class="inp" onchange="S.settings.prov=this.value;S.settings.upd=nowS();save()">
        <option value="google" ${S.settings.prov==='google'?'selected':''}>${t('Google (fallback: MyMemory)')}</option>
        <option value="mm" ${S.settings.prov==='mm'?'selected':''}>${t('MyMemory only')}</option></select></div>`;
 }
@@ -5970,9 +6026,9 @@ function voiceOptionsL(c){
     fam.map(v=>`<option value="${esc(voiceId(v))}"${(cur&&(cur===voiceId(v)||cur===v.name))?' selected':''}>${esc(v.name)} · ${esc((v.lang||'').replace('_','-'))}</option>`).join('');
 }
 const VSAMPLE={hu:'Szia! Így szól ez a hang.',de:'Hallo! So klingt diese Stimme.',fr:'Bonjour ! Voici cette voix.',es:'¡Hola! Así suena esta voz.',it:'Ciao! Ecco come suona questa voce.'};
-function setVoiceL(c,val){S.settings['v_'+c]=val;S.settings.upd=Date.now();save();const x=VSAMPLE[c];if(x)setTimeout(()=>speak(x,c),80);}
-function setVoice(val){const key=VOKEY[S.settings.accent==='us'?'us':'uk'];S.settings[key]=val;S.settings.upd=Date.now();save();setTimeout(()=>speak('Hello! This is how this voice sounds.','en'),80);}
-function setRate(r){S.settings.rate=r;S.settings.upd=Date.now();save();stgRefresh();speak('Hello! This is how I sound at this speed.','en');}
+function setVoiceL(c,val){S.settings['v_'+c]=val;S.settings.upd=nowS();save();const x=VSAMPLE[c];if(x)setTimeout(()=>speak(x,c),80);}
+function setVoice(val){const key=VOKEY[S.settings.accent==='us'?'us':'uk'];S.settings[key]=val;S.settings.upd=nowS();save();setTimeout(()=>speak('Hello! This is how this voice sounds.','en'),80);}
+function setRate(r){S.settings.rate=r;S.settings.upd=nowS();save();stgRefresh();speak('Hello! This is how I sound at this speed.','en');}
 function settingsSheet(){sheet(`<h2>${t('Settings')}</h2>`+settingsHtml());}
 async function exportData(setId){
   closeSheet();
@@ -6328,7 +6384,7 @@ function wfCheck(){
   const d=wfDone(WFT.lv),day=Math.floor(Date.now()/864e5)-WF_DAY0;
   d[WFT.idx]=day*128+mask;
   const A=wfLog(WFT.lv);A[WFT.idx]={t:Date.now(),a:res.map(r=>r.ok?'':String(r.got).slice(0,40))};wfLogCap(A);
-  S.stats.upd=Date.now();save();
+  S.stats.upd=nowS();save();
   WFT.res={res,sp,fm,ok:res.filter(r=>r.ok).length};
   const A0=WFT.asg?asgMine().find(z=>z.id===WFT.asg):null;
   WFT.ar=(A0&&A0.kind==='wf'&&A0.meta.texts.indexOf(WFT.idx)>=0)?asgWfRecord(A0,WFT.idx,Math.round(WFT.res.ok/n*100)):null;
@@ -6760,7 +6816,7 @@ async function addFamily(set,list,lang,onDone){
   const have=haveWords();
   const res=await Promise.all(list.filter(w=>!have.has(fold(w))).map(async w=>({w,ru:await trQuick(w).catch(()=>'')})));
   res.forEach(r=>{if(!r.ru){fail.push(r.w);return;}const nw=newWord(r.w,r.ru,'');nw.pos=posNow();set.words.unshift(nw);n++;});
-  if(n){set.upd=Date.now();save();render();}
+  if(n){set.upd=nowS();save();render();}
   if(fail.length)toast(t('Couldn’t translate: ')+fail.join(', '));
   else if(n)toast(t('Added {n} related').replace('{n}',n));
   if(onDone)onDone(n);
@@ -8629,7 +8685,7 @@ function rdHl(c){
     });
   });
   if(c)sel.segs.forEach(g=>out.push({p:g.p,s:g.s,e:g.e,x:RD.pars[g.p].text.slice(g.s,g.e),c}));
-  T.hl=out;T.upd=Date.now();save();
+  T.hl=out;T.upd=nowS();save();
   try{getSelection().removeAllRanges();}catch(e){}
   rdSelOff();rdRefresh();
 }
@@ -8843,7 +8899,7 @@ function rdAdd(){
   if(!s){s={id:uid(),name:t('My words'),lang:T.lang,words:[],upd:Date.now(),synced:false};S.sets.push(s);}
   tmLearn(en,ru,T.lang);
   s.words.unshift(newWord(en,ru,ex,T.lang==='en'?ipaGuess(en,ru):''));S.settings.lastSet=s.id;
-  (T.added||(T.added=[])).push(fold(RS.orig||en));T.upd=Date.now();
+  (T.added||(T.added=[])).push(fold(RS.orig||en));T.upd=nowS();
   save();rdClose();toast(t('Added ✓'));
   setTimeout(rdRefresh,60);
 }
@@ -9059,7 +9115,7 @@ function asgLearn(id){
   const have=new Set(set.words.map(w=>dkey(w.en,w.ru||'')));
   const mine=a.words.filter(w=>w.en&&!have.has(dkey(w.en,w.ru||''))&&!findDup(set.lang,w.en,w.ru));
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—','');nw.pos=posNow(i,mine.length);return nw;});
-  set.words.unshift(...rows);set.upd=Date.now();set.synced=false;
+  set.words.unshift(...rows);set.upd=nowS();set.synced=false;
   S.settings.lastSet=set.id;save();
   if(rows.length)toast(t('Added to your dictionary')+': '+rows.length);
   go('set',{id:set.id});
@@ -9107,7 +9163,7 @@ function asgAddDo(tid){
   const have=new Set(dst.words.map(w=>dkey(w.en,w.ru||''))),fresh=[];let dup=0;
   src.forEach(w=>{if(have.has(dkey(w.en,w.ru||''))){dup++;return;}have.add(dkey(w.en,w.ru||''));fresh.push(w);});
   const rows=fresh.map((w,i)=>{const nw=newWord(w.en,w.ru||'—','');nw.pos=posNow(i,fresh.length);return nw;});
-  dst.words.unshift(...rows);dst.upd=Date.now();dst.synced=false;
+  dst.words.unshift(...rows);dst.upd=nowS();dst.synced=false;
   S.settings.lastSet=dst.id;save();closeSheet();
   toast(t('Added ✓')+': '+rows.length+' → '+dst.name+(dup?' · '+t('already had')+' '+dup:''));
 }
@@ -9775,7 +9831,7 @@ function libAdd(){
   const mine=[],dupes=[];
   fresh.forEach(w=>{(findDup(set.lang,w.en,w.ru)?dupes:mine).push(w);});
   const rows=mine.map((w,i)=>{const nw=newWord(w.en,w.ru||'—',w.ex||'');nw.pos=posNow(i,mine.length);return nw;});
-  set.words.unshift(...rows);set.upd=Date.now();set.synced=false;
+  set.words.unshift(...rows);set.upd=nowS();set.synced=false;
   (S.libSubs||(S.libSubs={}))[x.id]={setId:set.id,ver:x.version||1,at:Date.now()};
   S.settings.lastSet=set.id;
   save();
@@ -10569,7 +10625,7 @@ function bossMiss(w,txt,ru){
     e.m=[{t:v,r:ru?1:0}].concat((e.m||[]).filter(x=>x&&x.t!==v)).slice(0,4);
     e.m.forEach(x=>{if(x.t===v)x.c=(x.c||0)+1;});
     e.k=[];if(e.d){e.d=0;e.s=0;}
-    e.u=Date.now();bossCap(B);S.stats.upd=Date.now();
+    e.u=Date.now();bossCap(B);S.stats.upd=nowS();
   }catch(e){}
 }
 function bossTick(w,ok){
@@ -10578,7 +10634,7 @@ function bossTick(w,ok){
     const B=bossAll(),e=B[w.id];if(!e||!e.s||e.d)return;
     if(ok){e.k=Array.isArray(e.k)?e.k:[];const k=dayKey();if(e.k.indexOf(k)<0)e.k.push(k);if(e.k.length>=2){e.d=Date.now();BOSS_WON.push(w.id);}}
     else e.k=[];
-    e.u=Date.now();S.stats.upd=Date.now();
+    e.u=Date.now();S.stats.upd=nowS();
   }catch(e){}
 }
 /* words: [{id,en,ru,ok,bad,...}] — mut=true only for the student's own words */
@@ -10589,7 +10645,7 @@ function bossPick(words,B,mut){
     if(e&&e.d)return;
     if(e&&e.s){out.push(w);return;}
     if((w.bad||0)>=BOSS_MIN&&(w.bad||0)>=(w.ok||0)){
-      if(mut){const n=B[w.id]||(B[w.id]={});n.s=Date.now();n.k=[];n.u=Date.now();S.stats.upd=Date.now();}
+      if(mut){const n=B[w.id]||(B[w.id]={});n.s=Date.now();n.k=[];n.u=Date.now();S.stats.upd=nowS();}
       out.push(w);
     }
   });
@@ -10995,7 +11051,7 @@ function vtTodayCard(lg){
       <div class="r"><button class="btn" onclick="vtStart()">${t('Take the test')}</button>${why==='ask'?'':`<button class="btn gh" onclick="vtLater()">${t('Later')}</button>`}</div></div>`;
   }catch(e){return '';}
 }
-function vtLater(){const v=vtSt();v.dis=Date.now()+7*DAY;S.stats.upd=Date.now();save();render();}
+function vtLater(){const v=vtSt();v.dis=Date.now()+7*DAY;S.stats.upd=nowS();save();render();}
 function vtProfileRow(){
   const last=vtLast(S.stats);
   if(!last)return `<button class="rowlink" onclick="vtStart()"><span>${ic('book',19)}${t('Vocabulary size')}</span><em>${t('Take the test')}</em></button>`;
@@ -11668,15 +11724,34 @@ async function liveCheck(){
   if(!cloudEnabled()||document.visibilityState!=='visible'||syncing)return;
   liveStart();
   const ids=liveIds();if(!ids.length)return;
+  const me=AUTH.user.id,kids=ids.filter(x=>x!==me);
   try{
-    const q=tb=>sb.from(tb).select('updated_at').in('owner_id',ids).order('updated_at',{ascending:false}).limit(1);
-    const [a,b,c]=await Promise.all([q('words'),q('sets'),noPrefsSync?Promise.resolve({data:null}):sb.from('profiles').select('u:stats->upd,v:settings->upd').eq('id',AUTH.user.id).maybeSingle()]);
-    if(a.error||b.error)return;
-    const pu=(c&&!c.error&&c.data)?(c.data.u||0)+':'+(c.data.v||0):'';
-    if(pu&&LIVE.pu!==pu){const was=LIVE.pu;LIVE.pu=pu;if(was){await pullPrefs(AUTH.user.id);softRender();}}
-    const k=((a.data&&a.data[0]&&a.data[0].updated_at)||'')+'|'+((b.data&&b.data[0]&&b.data[0].updated_at)||'');
-    const was=LIVE.seen;LIVE.seen=k;
-    if(was&&was!==k){await cloudPull();softRender();}
+    const q=(tb,who)=>sb.from(tb).select('owner_id,updated_at').in('owner_id',who).order('updated_at',{ascending:false}).limit(1);
+    const delta=!noSrvAt&&!!syncMeta().since;
+    /* v215: our own data — with change stamps a pull is itself the cheap check (usually an empty answer) */
+    const [own,prof,kw,ks]=await Promise.all([
+      delta?Promise.resolve(null):Promise.all([q('words',[me]),q('sets',[me])]),
+      noPrefsSync?Promise.resolve({data:null}):sb.from('profiles').select('u:stats->upd,v:settings->upd').eq('id',me).maybeSingle(),
+      kids.length?q('words',kids):Promise.resolve(null),
+      kids.length?q('sets',kids):Promise.resolve(null)]);
+    const pu=(prof&&!prof.error&&prof.data)?(prof.data.u||0)+':'+(prof.data.v||0):'';
+    if(pu&&LIVE.pu!==pu){const was=LIVE.pu;LIVE.pu=pu;if(was){await pullPrefs(me);softRender();}}
+    if(delta){await cloudPull();softRender();}
+    else if(own){
+      const [a,b]=own;
+      if(!a.error&&!b.error){
+        const k=((a.data&&a.data[0]&&a.data[0].updated_at)||'')+'|'+((b.data&&b.data[0]&&b.data[0].updated_at)||'');
+        const was=LIVE.seen;LIVE.seen=k;
+        if(was&&was!==k){await cloudPull();softRender();}
+      }
+    }
+    /* a student's activity only redraws the teacher's view of that student — it never reloads the teacher's own words */
+    if(kw&&ks&&!kw.error&&!ks.error){
+      const top=[kw.data&&kw.data[0],ks.data&&ks.data[0]].filter(Boolean).sort((x,y)=>String(y.updated_at).localeCompare(String(x.updated_at)))[0];
+      const k=top?top.updated_at+'|'+top.owner_id:'';
+      const was=LIVE.kseen;LIVE.kseen=k;
+      if(was&&was!==k&&top)liveRefresh(top.owner_id,true);
+    }
   }catch(e){}
 }
 /* our own writes move the "latest change" too: forget it, so we don't pull our own changes back */
