@@ -3035,6 +3035,10 @@ function srvAtGone(){if(noSrvAt&&Date.now()-noSrvAtT>15*60000)noSrvAt=false;retu
 const syncKey=()=>'vocab-sync-'+((AUTH.user&&AUTH.user.id)||'');
 function syncMeta(){try{const o=JSON.parse(localStorage.getItem(syncKey())||'null');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function syncMetaSave(o){try{localStorage.setItem(syncKey(),JSON.stringify(o));}catch(e){}}
+/* v218: the stamp says "this device already has everything up to here". After signing out (words wiped) or on a
+   fresh device that is false, and asking only for changes would show an empty dictionary. */
+function syncMetaClear(){try{Object.keys(localStorage).filter(k=>k.indexOf('vocab-sync-')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}}
+function haveCloudCopy(){return S.sets.some(x=>x.synced)&&S.sets.reduce((n,x)=>n+x.words.filter(w=>w.synced).length,0)>0;}
 const maxSrv=(a,rows)=>rows.reduce((m,r)=>r&&r.srv_at&&+new Date(r.srv_at)>+new Date(m||0)?r.srv_at:m,a||'');
 async function fetchDelta(table,ownerId,since){
   const PAGE=1000;let from=0,rows=[];
@@ -3065,7 +3069,7 @@ async function cloudPull(opt){
   syncing=true;SYNC_T=Date.now();
   try{
     const me=AUTH.user.id,meta=syncMeta();
-    const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||srvAtGone()||!meta.since||Date.now()-(meta.full||0)>SYNC_FULL_MS;
+    const full=!!(opt&&opt.full)||SYNC_FULL_NEXT||srvAtGone()||!meta.since||!haveCloudCopy()||Date.now()-(meta.full||0)>SYNC_FULL_MS;
     let deltaOk=false;
     if(!full){
       /* a minute of overlap only right after a change (two writes landing at once); otherwise strictly "newer than",
@@ -3360,7 +3364,7 @@ async function doSignOut(){
   liveStop();
   try{await pushDrop();}catch(e){}
   try{await sb.auth.signOut();}catch(e){}
-  try{localStorage.removeItem(PKEY);localStorage.removeItem('vocab.stc');localStorage.removeItem('vocab.own');}catch(e){}
+  try{localStorage.removeItem(PKEY);localStorage.removeItem('vocab.stc');localStorage.removeItem('vocab.own');syncMetaClear();}catch(e){}
   AUTH={user:null,profile:null,ready:true,students:[]};TC.students=null;TC.owner={};
   wipeLocal();
   closeSheet();go('home');toast(t('Signed out'));

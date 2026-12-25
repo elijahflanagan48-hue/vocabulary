@@ -659,6 +659,12 @@ await check('синхронизация: загружается только и�
     let got=0;const keepFrom=sb.from;sb.from=tb=>{const b=keepFrom(tb);const r0=b.range;b.range=(x,y)=>r0(x,y).then(res=>{got+=(res.data||[]).length;return res;});return b;};
     await cloudPull();sb.from=keepFrom;
     if(got)throw new Error('без изменений вернулось строк: '+got);
+    // вышел и снова вошёл: слова на устройстве стёрты, а отметка осталась — всё равно должна прийти полная загрузка
+    S.sets=[];calls={full:0,delta:0};await cloudPull();
+    if(calls.full<2)throw new Error('после повторного входа не было полной загрузки');
+    if(!S.sets.find(x=>x.id==='s1')||!S.sets.find(x=>x.id==='s1').words.length)throw new Error('после повторного входа списки не вернулись');
+    syncMetaClear();if(syncMeta().since)throw new Error('выход не стёр отметку синхронизации');
+    await cloudPull();
     // «Синхронизировать сейчас» — полная
     calls={full:0,delta:0};await cloudPull({full:true});
     if(calls.full<2)throw new Error('ручная синхронизация не полная');
