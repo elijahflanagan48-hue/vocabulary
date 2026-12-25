@@ -3032,12 +3032,13 @@ const SYNC_FULL_MS=6*3600e3;
 let noSrvAt=false,noSrvAtT=0;
 /* the column may appear later (a database update): try again after 15 minutes instead of waiting for a restart */
 function srvAtGone(){if(noSrvAt&&Date.now()-noSrvAtT>15*60000)noSrvAt=false;return noSrvAt;}
-const syncKey=()=>'vocab-sync-'+((AUTH.user&&AUTH.user.id)||'');
+/* v219: a new key name — every device does one full pull after this update (repairs devices hit by the v215–v217 re-login bug) */
+const syncKey=()=>'vocab-sync2-'+((AUTH.user&&AUTH.user.id)||'');
 function syncMeta(){try{const o=JSON.parse(localStorage.getItem(syncKey())||'null');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function syncMetaSave(o){try{localStorage.setItem(syncKey(),JSON.stringify(o));}catch(e){}}
 /* v218: the stamp says "this device already has everything up to here". After signing out (words wiped) or on a
    fresh device that is false, and asking only for changes would show an empty dictionary. */
-function syncMetaClear(){try{Object.keys(localStorage).filter(k=>k.indexOf('vocab-sync-')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}}
+function syncMetaClear(){try{Object.keys(localStorage).filter(k=>k.indexOf('vocab-sync')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}}
 function haveCloudCopy(){return S.sets.some(x=>x.synced)&&S.sets.reduce((n,x)=>n+x.words.filter(w=>w.synced).length,0)>0;}
 const maxSrv=(a,rows)=>rows.reduce((m,r)=>r&&r.srv_at&&+new Date(r.srv_at)>+new Date(m||0)?r.srv_at:m,a||'');
 async function fetchDelta(table,ownerId,since){

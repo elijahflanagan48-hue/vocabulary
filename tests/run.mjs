@@ -671,7 +671,7 @@ await check('синхронизация: загружается только и�
     // база без отметок: откат на полную загрузку
     noCol=true;calls={full:0,delta:0};await cloudPull();
     if(!noSrvAt||calls.full<2)throw new Error('без колонки srv_at нет отката на полную загрузку');
-  }finally{noSrvAt=false;syncing=false;sb=keep.sb;window.cloudEnabled=keep.ce;window.ensureAuth=keep.ea;window.pullPrefs=keep.pp;AUTH.user=keep.user;localStorage.removeItem('vocab-sync-me');}
+  }finally{noSrvAt=false;syncing=false;sb=keep.sb;window.cloudEnabled=keep.ce;window.ensureAuth=keep.ea;window.pullPrefs=keep.pp;AUTH.user=keep.user;localStorage.removeItem('vocab-sync2-me');}
   if(Math.abs(nowS()-Date.now())>11000)throw new Error('часы сервера применены неверно');
 }));
 
