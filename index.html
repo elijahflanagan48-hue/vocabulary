@@ -3062,6 +3062,31 @@ function applyDeleted(ds,dw){
   return hit;
 }
 let SYNC_FULL_NEXT=false;
+/* v220: a self-check that catches any way a device can fall out of step (a lost stamp, an interrupted pull, a bug):
+   the server is asked only for two numbers — how many lists and words this account has — and compared with what
+   the device holds. Any difference means a full pull. It runs at start and every 5 minutes while the app is open;
+   if a full pull did not remove the difference, it waits 30 minutes before trying again (no endless loops). */
+const VERIFY={last:0,miss:0,busy:false};
+function localCounts(){let sets=0,words=0;S.sets.forEach(x=>{if(x.synced)sets++;x.words.forEach(w=>{if(w.synced)words++;});});return {sets,words};}
+async function syncVerify(force){
+  if(!cloudEnabled()||!AUTH.user||VERIFY.busy||syncing)return null;
+  const now=Date.now();
+  if(!force&&now-VERIFY.last<(VERIFY.miss>1?30*60000:5*60000))return null;
+  VERIFY.busy=true;VERIFY.last=now;
+  try{
+    const me=AUTH.user.id;
+    const c=tb=>sb.from(tb).select('id',{count:'exact',head:true}).eq('owner_id',me).eq('deleted',false);
+    const [a,b]=await Promise.all([c('sets'),c('words')]);
+    if(a.error||b.error||a.count==null||b.count==null)return null;
+    if(S.sets.some(x=>x.synced===false||x.words.some(w=>w.synced===false)))return null;   /* own changes on the way: compare later */
+    const l=localCounts();
+    if(l.sets===a.count&&l.words===b.count){VERIFY.miss=0;return true;}
+    VERIFY.miss++;
+    await cloudPull({full:true});softRender();
+    return false;
+  }catch(e){return null;}
+  finally{VERIFY.busy=false;}
+}
 function syncFullSoon(){SYNC_FULL_NEXT=true;}
 async function cloudPull(opt){
   if(!cloudEnabled())return;
@@ -3254,6 +3279,7 @@ async function onSignedIn(user){
   if(stP)stP.then(()=>{liveStart();softRender();});else liveStart();
   await cloudPull();
   await cloudPush();
+  setTimeout(()=>syncVerify(true),1500);
   softRender();
   pingSeen();
 }
@@ -11754,6 +11780,7 @@ async function liveCheck(){
         if(was&&was!==k){await cloudPull();softRender();}
       }
     }
+    syncVerify();
     /* a student's activity only redraws the teacher's view of that student — it never reloads the teacher's own words */
     if(kw&&ks&&!kw.error&&!ks.error){
       const top=[kw.data&&kw.data[0],ks.data&&ks.data[0]].filter(Boolean).sort((x,y)=>String(y.updated_at).localeCompare(String(x.updated_at)))[0];

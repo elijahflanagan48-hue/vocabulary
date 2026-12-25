@@ -629,8 +629,9 @@ await check('синхронизация: загружается только и�
     words:[{id:'w1',set_id:'s1',owner_id:'me',en:'one',ru:'один',updated_at:'2026-12-23T10:00:00.000Z',srv_at:'2026-12-23T10:00:01.000Z',deleted:false},
            {id:'w2',set_id:'s1',owner_id:'me',en:'two',ru:'два',updated_at:'2026-12-23T10:00:00.000Z',srv_at:'2026-12-23T10:00:02.000Z',deleted:false}]};
   let calls={full:0,delta:0},noCol=false;
-  const qb=tb=>{let r=db[tb].slice(),isDelta=false,isFull=false;const api={
-    select(){return api;},order(){return api;},in(){return api;},limit(){return api;},
+  const qb=tb=>{let r=db[tb].slice(),isDelta=false,isFull=false,head=false;const api={
+    select(c,o){if(o&&o.head)head=true;return api;},
+    then(res,rej){return Promise.resolve(head?{count:r.length,error:null,data:null}:{data:r,error:null}).then(res,rej);},order(){return api;},in(){return api;},limit(){return api;},
     eq(k,v){if(k==='deleted')isFull=true;r=r.filter(x=>x[k]===v);return api;},
     gt(k,v){isDelta=true;r=r.filter(x=>x[k]>v);return api;},
     range(a,b){if(isDelta){calls.delta++;if(noCol)return Promise.resolve({data:null,error:{message:'column words.srv_at does not exist'}});}if(isFull)calls.full++;return Promise.resolve({data:JSON.parse(JSON.stringify(r.slice(a,b+1))),error:null});}};return api;};
@@ -665,6 +666,14 @@ await check('синхронизация: загружается только и�
     if(!S.sets.find(x=>x.id==='s1')||!S.sets.find(x=>x.id==='s1').words.length)throw new Error('после повторного входа списки не вернулись');
     syncMetaClear();if(syncMeta().since)throw new Error('выход не стёр отметку синхронизации');
     await cloudPull();
+    // самопроверка: числа совпадают — ничего не делает; на устройстве не хватает списка — полная загрузка
+    VERIFY.last=0;VERIFY.miss=0;calls={full:0,delta:0};
+    if(await syncVerify(true)!==true)throw new Error('самопроверка не увидела совпадения: '+JSON.stringify(localCounts()));
+    if(calls.full)throw new Error('самопроверка без расхождения сделала полную загрузку');
+    S.sets=S.sets.filter(x=>x.id!=='s1');S.sets.push({id:'x0',name:'local',lang:'en',words:[],upd:1,synced:true});
+    calls={full:0,delta:0};
+    if(await syncVerify(true)!==false)throw new Error('самопроверка не заметила потерю списка');
+    if(calls.full<2||!S.sets.find(x=>x.id==='s1'))throw new Error('после самопроверки список не вернулся');
     // «Синхронизировать сейчас» — полная
     calls={full:0,delta:0};await cloudPull({full:true});
     if(calls.full<2)throw new Error('ручная синхронизация не полная');
