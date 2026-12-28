@@ -1,7 +1,7 @@
-const CACHE = 'vocab-v220';
+const CACHE = 'vocab-v221';
 const LC_CACHE = 'noeon-lc-v1';
 const FILES = ['./', './manifest.json', './icon-180-v3.png', './icon-512-v3.png', './icon-mask-512-v3.png', './favicon-32-v3.png', './favicon-192-v3.png',
-  './lib/lc-core.js?v=3', './lib/hu.js?v=4', './lib/lc-ui.js?v=5', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './px-lat.woff2', './px-cyr.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
+  './lib/lc-core.js?v=3', './lib/hu.js?v=4', './lib/lc-ui.js?v=6', './lib/lc.css?v=2', './lib/supabase-2.45.4.js', './lib/591.supabase.js', './wixd-lat.woff2', './px-lat.woff2', './px-cyr.woff2', './wixd-cyr.woff2', './wixt-lat.woff2', './wixt-cyr.woff2'];
 const OCR_CACHE = 'noeon-ocr-v1';
 const EXTERNAL = [];
 /* how long the app waits for the network before opening the saved copy (files other than the page itself) */
@@ -16,23 +16,32 @@ function tellClients() {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then(list => list.forEach(c => c.postMessage({ type: 'noeon-update' }))).catch(() => {});
 }
+/* the page carries its own version number (<meta name="app-ver">). Only a higher number is a release: the file stamps
+   (ETag, Last-Modified) differ from server to server for one and the same page and must not be used for this. */
+const verOf = r => r.clone().text().then(x => { const m = /name="app-ver" content="(\d+)"/.exec(x.slice(0, 4000)); return m ? +m[1] : 0; });
 function refreshShell() {
   /* no-cache = ask the server "has it changed?" (a tiny answer when nothing changed) */
   return fetch(new Request(SHELL, { cache: 'no-cache' })).then(async res => {
     if (!res || !res.ok) return null;
     const c = await caches.open(CACHE);
     const old = await c.match(SHELL);
-    const tag = r => r && (r.headers.get('etag') || r.headers.get('last-modified') || '');
-    const changed = !!old && !!tag(old) && !!tag(res) && tag(old) !== tag(res);
+    const was = old ? await verOf(old) : 0, now = await verOf(res);
+    if (old && now < was) return res;                 /* a server that still holds the previous release: keep the newer copy */
     await c.put(SHELL, res.clone());
-    if (changed) tellClients();
+    if (old && now > was) await tellClients();
     return res;
   }).catch(() => null);
 }
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE)
+    /* for some minutes after a release a few servers still hand out the previous one: never go back to a lower version
+       (a deliberate rollback is published under a new, higher number) */
+    caches.keys().then(ks => {
+      const n = s => +((/^vocab-v(\d+)$/.exec(s) || [])[1] || 0);
+      if (ks.some(k => n(k) > n(CACHE))) throw new Error('older release ignored');
+      return caches.open(CACHE);
+    })
       /* cache:'reload' — take the files from the server, not from the browser's short-term cache, so a new version is really new */
       .then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))
         .then(() => Promise.all(EXTERNAL.map(u => caches.match(u).then(hit => hit ? c.put(u, hit) : c.add(u)).catch(() => {})))))

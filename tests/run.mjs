@@ -328,6 +328,20 @@ await check('обновление: применяется само только 
   /* touched recently, normal screen: no reload, the banner instead */
   applied = 0; UPD_SHOWN = Date.now() - 60000; UPD_LAST = Date.now(); updNow();
   assert(applied === 0, 'перезагрузка, когда ученик пользуется приложением');
+  /* v221: the saved page is not newer than the open one — not a release, whatever the server stamps say */
+  const rv = updSavedVer; UPD_READY = false; updSavedVer = async () => APP_VER;
+  assert(await updNow() === false && !UPD_READY, 'та же версия принята за новую');
+  updSavedVer = async () => APP_VER + 1; await updNow();
+  assert(UPD_READY, 'новая версия не замечена');
+  UPD_AT = Date.now(); UPD_LAST = Date.now(); updTick();
+  assert(!document.getElementById('updb') && applied === 0, 'плашка появилась сразу');
+  UPD_AT = Date.now() - 11 * 60000; updTick();
+  assert(document.getElementById('updb'), 'плашка не появилась через 10 минут');
+  document.querySelector('#updb .x').click(); updTick();
+  assert(!document.getElementById('updb'), 'после крестика плашка вернулась');
+  UPD_LAST = UPD_SHOWN = Date.now() - 6 * 60000; updTick();
+  assert(applied === 1, 'нетронутая вкладка не обновилась сама');
+  updSavedVer = rv; localStorage.removeItem('noeon.updskip');
   updApply = real; UPD_READY = false; const b = document.getElementById('updb'); if (b) b.remove();
   return 'ok';
 }, SEED.toString()));
@@ -682,6 +696,31 @@ await check('синхронизация: загружается только и�
     if(!noSrvAt||calls.full<2)throw new Error('без колонки srv_at нет отката на полную загрузку');
   }finally{noSrvAt=false;syncing=false;sb=keep.sb;window.cloudEnabled=keep.ce;window.ensureAuth=keep.ea;window.pullPrefs=keep.pp;AUTH.user=keep.user;localStorage.removeItem('vocab-sync2-me');}
   if(Math.abs(nowS()-Date.now())>11000)throw new Error('часы сервера применены неверно');
+}));
+
+await check('версия страницы совпадает с версией service worker', async pg => {
+  const a = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/name="app-ver" content="(\d+)"/)[1], b = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/vocab-v(\d+)/)[1];
+  if (a !== b) throw new Error(`index.html: ${a}, sw.js: ${b}`);
+  return a;
+});
+
+await check('синхронизация: отметки с микросекундами и тихое обновление экрана ученика', async pg => pg.evaluate(async () => {
+  const x='2026-12-27T07:53:35.501234+00:00',y='2026-12-27T07:53:35.501235+00:00',z='2026-12-27T07:53:35.5+00:00';
+  if(maxSrv('',[{srv_at:x},{srv_at:y},{srv_at:z}])!==y)throw new Error('выбрана не последняя отметка');
+  if(srvGt(z,x)||!srvGt(x,z))throw new Error('короткая дробь сравнивается неверно');
+  const SID='22222222-2222-2222-2222-222222222222';let n=0;const keep=fetchOwner;
+  fetchOwner=async()=>{n++;return {ok:true,sets:[{id:'a',name:'L',lang:'en',owner_id:SID,position:0}],words:[{id:'b',set_id:'a',owner_id:SID,en:'one',ru:'один',updated_at:'2026-12-01T00:00:00Z'}]};};
+  const w=ms=>new Promise(r=>setTimeout(r,ms));
+  AUTH.user={id:'11111111-1111-1111-1111-111111111111'};AUTH.profile={id:AUTH.user.id,role:'teacher'};AUTH.students=[{id:SID,display_name:'S',stats:{}}];
+  go('tsets',{sid:SID,sname:'S'});await w(80);const first=n;
+  if(first<1)throw new Error('списки ученика не загрузились');
+  softRender();softRender();await w(80);
+  if(n!==first)throw new Error('тихое обновление снова скачало слова ученика');
+  liveRefresh(SID,true);await w(450);
+  if(n!==first+1)throw new Error('после занятия ученика экран не обновился: '+n);
+  go('today');go('tsets',{sid:SID,sname:'S'});await w(80);
+  if(n!==first+2)throw new Error('открытие экрана не загрузило свежие данные');
+  fetchOwner=keep;
 }));
 
 await check('восстановление пароля по коду из письма', async pg => pg.evaluate(async (seed) => {
