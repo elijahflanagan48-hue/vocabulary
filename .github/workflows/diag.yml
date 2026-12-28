@@ -1,0 +1,19 @@
+name: diag-etag
+on: { push: { branches: [diag-etag] } }
+jobs:
+  d:
+    strategy: { matrix: { os: [ubuntu-latest, macos-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - shell: bash
+        run: |
+          U=https://vocab.noeon.org/
+          show(){ grep -iE '^(HTTP|etag|last-modified|x-served-by|age|content-encoding|x-cache:|vary)' | tr -d '\r' | tr '\n' ' '; echo; }
+          for ip in 185.199.108.153 185.199.109.153 185.199.110.153 185.199.111.153; do
+            R="--resolve vocab.noeon.org:443:$ip"
+            echo "DIAG $ip gzip:   $(curl -s $R -H 'Accept-Encoding: gzip, deflate, br' -D - -o /dev/null $U | show)"
+            echo "DIAG $ip plain:  $(curl -s $R -D - -o /dev/null $U | show)"
+            E=$(curl -s $R -H 'Accept-Encoding: gzip, deflate, br' -D - -o /dev/null $U | grep -i '^etag' | cut -d' ' -f2- | tr -d '\r')
+            echo "DIAG $ip 304gz:  $(curl -s $R -H "If-None-Match: $E" -H 'Accept-Encoding: gzip, deflate, br' -D - -o /dev/null $U | show)"
+            echo "DIAG $ip 304pl:  $(curl -s $R -H "If-None-Match: $E" -D - -o /dev/null $U | show)"
+          done
