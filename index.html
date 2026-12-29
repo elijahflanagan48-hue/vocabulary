@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="NOEON">
 <meta name="theme-color" content="#f3f6fb">
-<meta name="app-ver" content="221">
+<meta name="app-ver" content="222">
 <title>NOEON Words</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co https://api.noeon.org https://api.noeon.org:8443 wss://api.noeon.org wss://api.noeon.org:8443 https://translate.googleapis.com https://api.dictionaryapi.dev https://tatoeba.org https://en.wiktionary.org https://api.mymemory.translated.net blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.json">
@@ -1530,7 +1530,7 @@ Object.assign(RU_DICT,{"Ask again sooner":"Спросить раньше","The w
 Object.assign(RU_DICT,{"Type any number from 1 to":"Введите любое число от 1 до","Enter the number of questions":"Введите количество вопросов"});
 Object.assign(RU_DICT,{"Couldn’t open saved words. Close and reopen the app.":"Не удалось открыть сохранённые слова. Закройте и снова откройте приложение."});
 Object.assign(RU_DICT,{"top-1000": "топ-1000", "top-3000": "топ-3000", "top-5000": "топ-5000", "top-10,000": "топ-10 000", "rare": "редкое", "Among the {n} most common words": "Входит в {n} самых частых слов", "A rare word: outside the 10,000 most common": "Редкое слово: не входит в 10 000 самых частых", "You mix these up": "Вы путаете эти слова", "Practise": "Разобрать", "Practise now": "Потренироваться", "or": "или", "Which word fits?": "Какое слово подходит?", "Choose the word": "Выберите слово", "You picked one instead of the other": "Вы выбирали одно вместо другого", "6 short questions, about a minute.": "6 коротких вопросов, около минуты.", "Pair sorted out": "Пара разобрана", "Well done — once more on another day and the pair is done.": "Отлично! Ещё раз в другой день, и пара будет разобрана.", "You no longer mix these up.": "Вы больше не путаете эти слова.", "Let’s go over it again later.": "Повторим ещё раз позже.", "Next pair": "Следующая пара", "Done": "Готово", "Next": "Дальше", "False friends": "Ложные друзья переводчика", "English words that look like Russian ones but mean something else": "Похожи на русские слова, но значат другое", "time": "раз", "times": "раза", "times_many": "раз"});
-Object.assign(RU_DICT,{"Forms":"Формы","Almost — mind the accents":"Почти — проверьте долготу и знаки над буквами","Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
+Object.assign(RU_DICT,{"refining…":"уточняю…","Forms":"Формы","Almost — mind the accents":"Почти — проверьте долготу и знаки над буквами","Dictionary form":"Словарная форма","in the dictionary":"в словаре","takes":"управление"});
 Object.assign(RU_DICT,{"Matching groups several words into one question, so the total can be smaller.":"«Подбор» объединяет несколько слов в один вопрос, поэтому вопросов может получиться меньше."});
 
 /* ---------- word frequency (English): the 10,000 most common words in dictionary form, in four bands.
@@ -2526,10 +2526,10 @@ async function translateVerb(bare){
     return {main:inf[0],alts:inf.slice(1,7),groups:bdGroups((ja[1]||[]).filter(e=>/verb|глагол/i.test(e[0]||'')),bare,true)};
   }catch(e){return null;}
 }
-async function translate(txt,lang){
+async function translate(txt,lang,onQuick){
   const src=LANG_MAP[lang]?lang:DEF_LANG;
   /* Hungarian: three routes at once (see lib/hu.js) */
-  if(src==='hu'&&S.settings.prov!=='mm'&&typeof HU!=='undefined'){const r=await HU.translate(txt).catch(()=>null);if(r)return r;}
+  if(src==='hu'&&S.settings.prov!=='mm'&&typeof HU!=='undefined'){const r=await HU.translate(txt,onQuick).catch(()=>null);if(r)return r;}
   const irr=src==='en'?irregOf(txt):null;
   if(irr){const r=await translate('to '+irr.base,lang);if(r)r.irr=irr;return r;}
   const vm=src==='en'&&S.settings.prov!=='mm'&&/^to\s+(\S.*)$/i.exec((txt||'').trim());
@@ -2568,16 +2568,33 @@ function fetchT(u,ms){const c=new AbortController(),tm=setTimeout(()=>c.abort(),
 const GTXKEY='noeon.gtx.v1';let GTXC=null;
 function gtxCache(){if(!GTXC){try{GTXC=JSON.parse(localStorage.getItem(GTXKEY)||'{}')||{};}catch(e){GTXC={};}}return GTXC;}
 function gtxPut(k,j){const c=gtxCache();c[k]=[Date.now(),j];const ks=Object.keys(c);if(ks.length>400)ks.sort((a,b)=>c[a][0]-c[b][0]).slice(0,ks.length-400).forEach(x=>delete c[x]);try{localStorage.setItem(GTXKEY,JSON.stringify(c));}catch(e){}}
+/* the first good answer from several addresses: the next one starts when the previous failed or is silent for `gap` ms (not after its full timeout) */
+function firstJson(urls,ok,gap){
+  return new Promise(res=>{
+    let i=0,live=0,done=false,tm=null;
+    const go=()=>{
+      clearTimeout(tm);if(done||i>=urls.length)return;
+      const u=urls[i++];live++;if(i<urls.length)tm=setTimeout(go,gap||900);
+      Promise.resolve().then(()=>fetchT(u,5000)).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+        live--;if(done)return;
+        if(j&&ok(j)){done=true;clearTimeout(tm);res(j);}
+        else if(i<urls.length)go();
+        else if(!live){done=true;res(null);}
+      });
+    };
+    go();
+  });
+}
+const gtxOk=j=>Array.isArray(j)&&Array.isArray(j[0]);
 async function gtxJson(src,txt){
   const q=String(txt||'').trim();if(!q)return null;
   const k=src+'|'+q.toLowerCase(),short=q.length<=60;
   const c=short&&gtxCache()[k];if(c&&Date.now()-c[0]<30*864e5)return c[1];
   const direct='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+src+'&tl=ru&dt=t&dt=bd&q='+encodeURIComponent(q);
   const tries=[direct,direct.replace('client=gtx','client=dict-chrome-ex'),SB_URL+'/functions/v1/tr?sl='+src+'&tl=ru&q='+encodeURIComponent(q)];
-  for(const u of tries){
-    try{const r=await fetchT(u,5000);if(!r.ok)continue;const j=await r.json();if(Array.isArray(j)&&Array.isArray(j[0])){if(short)gtxPut(k,j);return j;}}catch(e){}
-  }
-  return null;
+  const j=await firstJson(tries,gtxOk,900);
+  if(j&&short)gtxPut(k,j);
+  return j;
 }
 
 /* ---------- translation memory: remembered choices, teacher-verified translations, correction journal ---------- */
@@ -5602,7 +5619,11 @@ async function enterAdd(e,kind){
   if(e.key!=='Enter'||e.isComposing)return;
   e.preventDefault();
   const ruEl=$('#'+TR.ru),enEl=$('#'+TR.en);
-  if(ruEl&&enEl&&enEl.value.trim()&&!ruEl.value.trim()&&!ruTouched){clearTimeout(trTimer);await doTr(true);}
+  if(ruEl&&enEl&&enEl.value.trim()&&!ruEl.value.trim()&&!ruTouched){
+    clearTimeout(trTimer);const p=doTr(true);
+    await Promise.race([p,new Promise(z=>setTimeout(z,2500))]);   /* Enter does not wait for the refinement longer than this when a translation is already there */
+    if(ruEl.isConnected&&!ruEl.value.trim())await p;
+  }
   if(kind==='reader'){rdAdd();return;}
   if(kind==='student'){if($('#fEn'))saveWord();}
   else{const b=$('#tSave');if(b&&!b.disabled)b.click();}
@@ -5620,9 +5641,9 @@ function usesForm(sent,forms){
     return new RegExp('(^|[^\\p{L}])'+reEsc(f)+'(?:s|es|ed|d|ing|ly|er|est|ies|ied)?(?![\\p{L}])','u').test(low);
   });
 }
-async function getJson(url,ms){
+async function getJson(url,ms,st){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||7000);
-  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return null;return await r.json();}
+  try{const r=await fetch(url,{signal:ac.signal});if(st)st.code=r.status;if(!r.ok)return null;return await r.json();}
   catch(e){return null;}
   finally{clearTimeout(tm);}
 }
@@ -5670,32 +5691,49 @@ function syncChips(){
   const have=new Set(ru.value.split(/\s*,\s*/).map(x=>x.toLowerCase()));
   ch.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',have.has((c.dataset.v||'').toLowerCase())));
 }
-function autoTr(){clearTimeout(trTimer);trTimer=setTimeout(()=>doTr(false),650);}
+/* the connection to the translator is opened while the person is still typing */
+let _warmAt=0;
+function trWarm(){
+  if(Date.now()-_warmAt<20000)return;_warmAt=Date.now();
+  ['https://translate.googleapis.com'].concat(TR.lang==='hu'?['https://en.wiktionary.org']:[]).forEach(h=>{const l=document.createElement('link');l.rel='preconnect';l.href=h;l.crossOrigin='anonymous';document.head.appendChild(l);setTimeout(()=>l.remove(),15000);});
+}
+function autoTr(){trWarm();clearTimeout(trTimer);trTimer=setTimeout(()=>doTr(false),400);}
 async function doTr(force){
   const enEl=$('#'+TR.en);if(!enEl)return;const en=enEl.value.trim();if(!en)return;
   const seq=++trSeq;const st=$('#'+TR.st);if(st)st.textContent=t('Translating…');
-  await tmSync();
-  const r=await translate(en,TR.lang).then(x=>tmApply(x,en,TR.lang));
-  const now=$('#'+TR.en);
-  if(seq!==trSeq||!now||now.value.trim()!==en)return;     /* the field moved on while we waited */
-  const ruEl=$('#'+TR.ru);if(!ruEl)return;
-  const stEl=$('#'+TR.st);
-  if(!r){if(stEl)stEl.textContent='⚠ '+t('Can’t reach the translator — enter the translation manually');return;}
-  r.main=lcFirst(r.main,en);r.alts=(r.alts||[]).map(a=>lcFirst(a,en));
-  if(force||(!ruTouched&&!ruEl.value)){ruEl.value=r.main;ruEl.dataset.auto='1';ruTouched=false;}
-  if(stEl)stEl.textContent=(r.irr?t('Irregular verb')+' · '+r.irr.forms+' → to '+r.irr.base+'. ':'')+t('Options — tap to use:');
-  if(stEl&&r.hu)stEl.innerHTML=huNote(r.hu,en)+esc(t('Options — tap to use:'));
-  const ch=$('#'+TR.chips);
-  if(ch){
-    const groups=(r.groups&&r.groups.length)?r.groups.map(g=>({pos:g.pos,items:g.items.map(x=>({v:lcFirst(x.v,en),h:x.h}))})):[{pos:'',items:[r.main,...r.alts].map(v=>({v,h:''}))}];
-    if(r.vf){const lv=r.vf.v.toLowerCase();groups.forEach(g=>{g.items=g.items.filter(x=>x.v.toLowerCase()!==lv);});groups.unshift({pos:t('Remembered'),items:[{v:lcFirst(r.vf.v,en),h:r.vf.h,vf:1}]});}
-    const have=new Set(groups.flatMap(g=>g.items.map(x=>x.v.toLowerCase())));
-    if(!have.has(r.main.toLowerCase()))groups[0].items.unshift({v:r.main,h:''});
-    ch.innerHTML=groups.filter(g=>g.items.length).map(g=>(g.pos?`<div class="chpos">${esc(g.pos)}</div>`:'')+g.items.map(x=>`<button class="chip${x.vf?' vf':''}" data-v="${esc(x.v)}" onclick="pickChip(this)">${esc(x.v)}${x.h?`<small>${esc(x.h)}</small>`:''}</button>`).join('')).join('');
-    syncChips();
+  tmSync();                                               /* in the background: the saved copy is used meanwhile, the translation never waits for the database */
+  /* Hungarian answers twice: the quick translation at once, then the one refined by the dictionary, in the same place */
+  let shown=null;
+  const paint=(r,quick)=>{
+    const now=$('#'+TR.en);
+    if(seq!==trSeq||!now||now.value.trim()!==en)return false;     /* the field moved on while we waited */
+    const ruEl=$('#'+TR.ru);if(!ruEl)return false;
+    const stEl=$('#'+TR.st);
+    r.main=lcFirst(r.main,en);r.alts=(r.alts||[]).map(a=>lcFirst(a,en));
+    const kept=shown!==null&&ruEl.value!==shown;                  /* the person has already chosen or typed something: nothing moves under the finger */
+    if(!kept&&(shown!==null?ruEl.dataset.auto==='1':(force||(!ruTouched&&(!ruEl.value||ruEl.dataset.auto==='1'))))){ruEl.value=r.main;ruEl.dataset.auto='1';ruTouched=false;}
+    if(stEl)stEl.textContent=(r.irr?t('Irregular verb')+' · '+r.irr.forms+' → to '+r.irr.base+'. ':'')+t('Options — tap to use:');
+    if(stEl&&r.hu)stEl.innerHTML=huNote(r.hu,en)+esc(t('Options — tap to use:'))+(quick?` <span class="huen">${esc(t('refining…'))}</span>`:'');
+    const ch=$('#'+TR.chips);
+    if(ch&&!kept){
+      const groups=(r.groups&&r.groups.length)?r.groups.map(g=>({pos:g.pos,items:g.items.map(x=>({v:lcFirst(x.v,en),h:x.h}))})):[{pos:'',items:[r.main,...r.alts].map(v=>({v,h:''}))}];
+      if(r.vf){const lv=r.vf.v.toLowerCase();groups.forEach(g=>{g.items=g.items.filter(x=>x.v.toLowerCase()!==lv);});groups.unshift({pos:t('Remembered'),items:[{v:lcFirst(r.vf.v,en),h:r.vf.h,vf:1}]});}
+      const have=new Set(groups.flatMap(g=>g.items.map(x=>x.v.toLowerCase())));
+      if(!have.has(r.main.toLowerCase()))groups[0].items.unshift({v:r.main,h:''});
+      ch.innerHTML=groups.filter(g=>g.items.length).map(g=>(g.pos?`<div class="chpos">${esc(g.pos)}</div>`:'')+g.items.map(x=>`<button class="chip${x.vf?' vf':''}" data-v="${esc(x.v)}" onclick="pickChip(this)">${esc(x.v)}${x.h?`<small>${esc(x.h)}</small>`:''}</button>`).join('')).join('');
+      syncChips();
+    }
+    const first=shown===null;if(!kept)shown=ruEl.value;
+    if(first){if(force&&TR.after)TR.after('ru');showExamples(seq,en,r.irr,r);}
+    return true;
+  };
+  const r=await translate(en,TR.lang,q=>{paint(tmApply(q,en,TR.lang),true);}).then(x=>x||shown===null?tmApply(x,en,TR.lang):null);
+  if(r)paint(r,false);
+  else{
+    const now=$('#'+TR.en),stEl=$('#'+TR.st);if(seq!==trSeq||!now||now.value.trim()!==en||!stEl)return;
+    if(shown===null)stEl.textContent='⚠ '+t('Can’t reach the translator — enter the translation manually');
+    else{const x=stEl.querySelectorAll('.huen');if(x.length&&x[x.length-1].textContent===t('refining…'))x[x.length-1].remove();}
   }
-  if(force&&TR.after)TR.after('ru');
-  showExamples(seq,en,r.irr,r);
 }
 /* Hungarian: the dictionary form, what the verb takes, the English meaning — one quiet line above the options */
 function huNote(h,typed){
@@ -11868,7 +11906,7 @@ if(BOOT_IDB){_wLock=true;const a=$('#app');if(a)a.innerHTML=skel(5);bootStore().
 else bootApp();
 }
 </script>
-<script src="lib/hu.js?v=4"></script>
+<script src="lib/hu.js?v=5"></script>
 <script src="lib/lc-ui.js?v=6"></script>
 <script>startApp();</script>
 </body>

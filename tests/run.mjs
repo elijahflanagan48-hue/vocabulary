@@ -963,6 +963,36 @@ await check('венгерский перевод: Викисловарь, анг
   return [a.main, b.main, c.main].join(', ');
 }));
 
+await check('венгерский перевод: быстрый ответ сразу, уточнение на месте, выбор человека не меняется', async pg => pg.evaluate(async () => {
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  const wait = ms => new Promise(z => setTimeout(z, ms));
+  S.settings.lang = 'ru'; S.settings.lastLang = 'hu'; S.sets = [{ id: 'h1', name: 'HU', lang: 'hu', upd: 1, synced: true, words: [] }];
+  const J = m => [[[m, '']], null], RU = { 'hu|ellenállás': J('резистор'), 'en|resistance': J('сопротивление'), 'en|resistor': J('резистор') };
+  let wk = 0;
+  window.gtxJson = async (s, q) => RU[s + '|' + q] || null;
+  window.fetchT = async () => ({ ok: true, json: async () => J('resistor') });
+  window.getJson = async (u, ms, st) => { if (!/definition/.test(u)) return null; wk++; await wait(700); return { hu: [{ partOfSpeech: 'Noun', definitions: [{ definition: 'resistance' }] }] }; };
+  window.showExamples = async () => {}; window.tmSync = () => new Promise(() => {});          /* the database is silent */
+  wordForm('h1', {}); await wait(150);
+  TR.lang = 'hu'; const en = document.querySelector('#fEn'), ru = document.querySelector('#fRu');
+  en.value = 'ellenállás'; const p = doTr(false); await wait(250);
+  assert(ru.value === 'резистор', 'быстрый ответ не показан: «' + ru.value + '»');
+  await p; assert(ru.value === 'сопротивление', 'уточнение не подставилось: «' + ru.value + '»');
+  const n = wk; ru.value = ''; ruTouched = false; const t0 = performance.now(); await doTr(false);
+  assert(wk === n && performance.now() - t0 < 200 && ru.value === 'сопротивление', 'повтор слова должен быть мгновенным');
+  localStorage.removeItem('noeon.hut.v1'); await HU.forget();
+  ru.value = ''; ruTouched = false; const p2 = doTr(false); await wait(250); ru.value = 'мой вариант'; ruTouched = true; ru.dataset.auto = '0'; await p2;
+  assert(ru.value === 'мой вариант', 'свой вариант перезаписан');
+  return 'ok';
+}));
+
+await check('переводчик: молчащий адрес не задерживает, второй подключается через секунду', async pg => pg.evaluate(async () => {
+  window.fetchT = (u, ms) => u === 'a' ? new Promise((_, no) => setTimeout(() => no(new Error('t')), 4000)) : Promise.resolve({ ok: true, json: async () => [['ok']] });
+  const t0 = performance.now(), j = await firstJson(['a', 'b'], gtxOk, 900), ms = performance.now() - t0;
+  if (!j || ms > 1500) throw new Error('ждали ' + Math.round(ms) + ' мс');
+  return Math.round(ms) + ' мс';
+}));
+
 await check('венгерский: частотность, голос и распознавание текста', async pg => pg.evaluate(async () => {
   const assert = (c, m) => { if (!c) throw new Error(m); };
   await HU.fqLoad();
